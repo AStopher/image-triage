@@ -71,6 +71,10 @@ pnpm run verify
 
 The verification command checks the README version, model digest and types, runs the tests, validates the manifest, builds the server and preview, and exercises the detector with simulated Reddit requests. The build packs embedded files into UTF-8 strings to fit Devvit’s 32 MiB limit, checks that every byte survives the conversion and measures the linked bundle with the pinned Devvit tools. The preview test runs against a simulated DOM. The **dev** command only watches local build files. Open **preview.html** in a browser to try the controls offline. To inspect a local file, run `pnpm run inspect path/to/image.jpg`.
 
+## Developer test policies
+
+The [test privacy notice](docs/TEST-PRIVACY.md) and [test terms](docs/TEST-TERMS.md) apply only to the designated developer community. They describe in-memory processing, moderation decisions and the appeals route.
+
 ## Preparing for media access
 
 Building the app does not upload it to Reddit. A future media-enabled build requires two separate published HTTPS policies. Complete the [draft privacy notice](docs/PRIVACY-DRAFT.md) and [terms](docs/TERMS-DRAFT.md) first. Only the two Reddit image domains are allowlisted by this configuration.
