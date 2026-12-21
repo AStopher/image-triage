@@ -50,6 +50,11 @@ test('Only current eligible galleries and visible comments pass',async()=>{
   comment.body='[deleted]';
   assert.equal(await loadCurrent(client,sub.id,'t1_c',false),undefined);
 });
+test('A moderation timestamp protects removed comments even if the removed flag is missing',async()=>{
+  const {client,sub,comment}=api();
+  const removed={...client,getCommentById:async()=>({...comment,bannedAtUtc:1700000000})};
+  assert.equal(await loadCurrent(removed,sub.id,'t1_c',false),undefined);
+});
 test('Private communities require an additional opt-in. NSFW communities are always skipped.',async()=>{
   const {client,sub}=api();
   sub.type='private';

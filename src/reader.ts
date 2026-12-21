@@ -3,7 +3,7 @@ import type { Current, Hints } from './engine.ts';
 
 type Target = {
   id: string; subredditId: string; authorId?: string; removed: boolean; spam: boolean;
-  body?: string; permalink: string; approved?:boolean; distinguishedBy?:string; locked?:boolean; archived?:boolean;
+  body?: string; permalink: string; approved?:boolean; bannedAtUtc?:number; distinguishedBy?:string; locked?:boolean; archived?:boolean;
 };
 type PostData = Target & {
   url: string; nsfw: boolean; quarantined: boolean; removedByCategory?: string; crosspostParentId?: string;
@@ -15,7 +15,7 @@ export interface ReadApi {
   getCommentById(id: `t1_${string}`): Promise<Target & { postId: `t3_${string}` }>;
 }
 function visible(target: Target, sub: string, id: string) {
-  return target.id === id && target.subredditId === sub && !!target.authorId && !target.removed && !target.spam &&
+  return target.id === id && target.subredditId === sub && !!target.authorId && !target.removed && !target.bannedAtUtc && !target.spam &&
     target.body !== '[deleted]' && target.body !== '[removed]';
 }
 function actionable(target:Target) {

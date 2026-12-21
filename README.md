@@ -22,7 +22,7 @@ The source checkout starts with image fetching off. A developer can configure th
 |---|---|
 | No automatic action | Leave the item alone. No private history is created. |
 | Keep visible and send to the mod queue for review | Queue the item without hiding it. No reason or public comment is supplied. |
-| Hide and send to the mod queue for review | Filter the item for a moderator to approve or remove. The app supplies a neutral reason for moderators. |
+| Hide and send to the mod queue for review | Filter the item with a neutral reason. In live tests Reddit listed these items under **Removed** in the mod queue. Check there to approve or remove them. |
 | Remove and post a public comment | Remove without marking as spam. After a confirmed removal, reply once as the app account. |
 
 The **Public removal comment** accepts up to 500 characters of Markdown after substitutions. The default uses `r/{subreddit}` for the community and `{modmail}` for a clickable link to that community’s moderators. Leave it blank to restore the default. Reddit can retain the public reply. There are no author, URL or score substitutions. A removal and its reply are separate operations. If the reply fails the item can remain removed without a comment. The app never retries a write on an uncertain response.
@@ -82,13 +82,13 @@ pnpm run configure --off
 pnpm run build
 ~~~
 
-Before enabling real checks, test larger images and galleries for memory and timing limits, then verify settings callbacks, media delivery, queue behavior and reply permissions with synthetic submissions in an authorized test community.
+Test larger images and galleries for memory and timing limits before widening the deployment. Always verify settings callbacks, media delivery, queue behavior and reply permissions in the intended environment.
 
 ## Development history
 
 ### 0.4.0 · 2026-12-21
 
-ImageBouncer now has one action for posts and one for comments. Threshold descriptions explain the trade-off between missed detections and false alarms. Every settings save runs a detector check. The default removal reply names the community and links directly to its modmail. The offline preview follows the same rules. The model, thresholds and internal app ID are unchanged. All 49 local tests and 80 preview scenarios passed. See the [validation notes](docs/VALIDATION.md) for scope and limitations.
+ImageBouncer now has one action for posts and one for comments. Threshold descriptions explain the trade-off between missed detections and false alarms. Every settings save runs a detector check. The default removal reply names the community and links directly to its modmail. The offline preview follows the same rules. The model, thresholds and internal app ID are unchanged. All 52 local tests and 80 preview scenarios passed. A private live test verified that both Reddit image hosts work, identified a difference between comment events and the current item, and confirmed the revised attachment checks. Visible matches went to **Needs Review**, while hidden ones appeared under **Removed**. See the [validation notes](docs/VALIDATION.md) for scope and limitations.
 
 ### 0.3.0 · 2026-12-21
 

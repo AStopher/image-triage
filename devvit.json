@@ -113,7 +113,7 @@
       "postAction": {
         "type": "select",
         "label": "When a post matches",
-        "helpText": "Applies to any qualifying image in the post. Review matches before removing content, as checks can make mistakes.",
+        "helpText": "Applies to any qualifying image in the post. Visible matches go to Needs Review. For hidden matches, check the Removed tab in the mod queue. Automated checks can make mistakes.",
         "options": [
           {
             "label": "No automatic action",
@@ -137,7 +137,7 @@
       "commentAction": {
         "type": "select",
         "label": "When a comment matches",
-        "helpText": "Applies to any qualifying image in the comment. Review matches before removing content, as checks can make mistakes.",
+        "helpText": "Applies to any qualifying image in the comment. Visible matches go to Needs Review. For hidden matches, check the Removed tab in the mod queue. Automated checks can make mistakes.",
         "options": [
           {
             "label": "No automatic action",

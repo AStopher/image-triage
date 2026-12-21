@@ -4,7 +4,25 @@ The image decoder, model, preprocessing, gates and credential verifier match the
 
 ## Version 0.4.0
 
-The settings and moderation changes passed 49 local tests, including validation with the detector enabled on every save, default removal-message upgrades, malformed configurations, community-specific modmail links and the two independent action settings. Tests exercise an invalid detector as well as the success case. The preview passed all eight action selections and 80 content and threshold combinations. The model and the earlier benchmark inputs are unchanged. These checks do not establish that a live image can be downloaded or that Reddit will accept a moderation action.
+The settings and moderation changes passed 52 local tests, including validation with the detector enabled on every save, default removal-message upgrades, malformed configurations, community-specific modmail links and the two independent action settings. Tests exercise an invalid detector as well as the success case. The preview passed all eight action selections and 80 content and threshold combinations. The model and the earlier benchmark inputs are unchanged. These checks do not establish that a live image can be downloaded or that Reddit will accept a moderation action.
+
+### Private live test on 21 December 2026
+
+An installation in Reddit’s designated private test community fetched images from both i.redd.it and preview.redd.it. The mixed gallery contained a clock photograph by Stefan van der Walt, a SpaceX rocket photograph and two images from [The Mark Does Not Travel](https://github.com/lit-ai-lab/The-Mark-Does-Not-Travel) by lit-ai-lab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All four gallery images returned HTTP 200. Both photographs were unflagged and both positive examples cleared the 0.99 pixel threshold.
+
+The positive controls were four published JPEGs of two scenes from dataset_v1.0, Genspark-NanoBanana2 groups 1-2-a and 1-2-b, entries 04 and 05. The study reported detection in Gemini for the original files. Reddit re-encoded the four JPEGs. They remained positive under the local detector. Google did not independently reverify Reddit’s copies. A separate public-domain US Navy photo also passed the initial negative check.
+
+| Action tested | Post result | Comment result |
+|---|---|---|
+| Keep visible | Listed in Needs Review and still visible | Listed in Needs Review and still visible |
+| Hide for review | Filtered with reason under Removed | Filtered with reason under Removed |
+| Remove and reply | Removed with community-specific modmail reply | Removed with community-specific modmail reply |
+| No automatic action | Positive remained untouched | Positive remained untouched |
+| Genuine photographs with actions enabled | Clock and rocket untouched | Clock and rocket untouched |
+
+The developer-only test harness allowed the app to exercise actions on its own labelled fixtures while general scanning was paused. It used per-case settings and the real Reddit moderation API. The mixed gallery was submitted through Reddit and queued for visible review. For comment checks Reddit delivered a media ID in the event and a full preview URL on a fresh read. The fixed handler requires both representations to agree on the media ID and the unchanged surrounding text. Tests included new comment events after that fix. The no-action case included a separate diagnostic read because the normal handler skips inference when no action is configured.
+
+The temporary fixture code, one-time jobs and diagnostic logging are absent from the release. The released app skips its own content. Reddit’s mod queue showed the hidden items as filtered in **Removed**. They did not appear in **Needs Review**. For the removed comment the SDK’s removed flag disagreed with Reddit’s interface, so the reader also checks the moderation timestamp. These are functional tests on selected examples. They do not estimate accuracy or establish performance on arbitrary uploads.
 
 ## Developer build 0.3.0
 

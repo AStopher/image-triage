@@ -53,7 +53,7 @@ export function chooseAction(id:ItemId,matches:Match[],rules:Rules):ActionCode {
 export function corroborated(source:Source,urls:string[],matches:Match[]) {
   const actual=extract({...source,attached:undefined});
   const ids=new Set(actual.urls.map(mediaId));
-  for(const token of (source.body??'').matchAll(/!\[[^\]\r\n]{0,180}\]\(\s*([a-zA-Z0-9_-]{2,80})\s*\)/g))ids.add(token[1]!);
+  for(const token of (source.body??'').matchAll(/!\[[^\]\r\n]{0,180}\]\(\s*([a-zA-Z0-9_-]{2,80})(?:\s+"[^"\n]{0,180}")?\s*\)/g))ids.add(token[1]!);
   return matches.every(m=>{
     const url=urls[m.image-1];
     return !!url && ids.has(mediaId(url));
