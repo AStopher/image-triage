@@ -1,12 +1,16 @@
 # Image Triage
 
-**Version 0.3.0** · Developer build for testing. No public Devvit release.
+**Version 0.3.0** · Installed as a private developer build in the designated Reddit test community. The source and model are public.
 
 A Devvit moderation tool for Reddit-hosted still images in posts and comments. It reads embedded Content Credentials and can look for a possible Google SynthID pattern in the pixels. A watermark can be applied during editing. Missing evidence cannot establish human authorship.
 
 The app ships with network access and checks off. Every rule defaults to **No automatic action**. The installation and upgrade checks use a generated image in memory. Inference runs in the Devvit server code without an external processor.
 
 **What works in this build** — Run the built-in detector test and try the simulated moderation rules. Real Reddit image checks and moderation are disabled at build time, even if a moderator changes the settings. No external image processor is required.
+
+## What has been tested
+
+On 21 December 2026 Reddit installed version 0.3.0 in its assigned test subreddit. The remote Devvit runtime decoded a generated PNG, ran the embedded model and returned the expected result with no evidence flagged. The [validation notes](docs/VALIDATION.md) cover this check, the 47 local tests and the earlier detector benchmark. Live Reddit image retrieval, settings callbacks, queue operations, removals and public replies still need separate testing.
 
 ## Set up a community
 
@@ -78,7 +82,7 @@ pnpm run configure --off
 pnpm run build
 ~~~
 
-Validate runtime resource usage, settings callbacks, media access, queue behavior and reply permissions with synthetic submissions in an authorized test community before enabling this elsewhere.
+Before enabling real checks, test larger images and galleries for memory and timing limits, then verify settings callbacks, media delivery, queue behavior and reply permissions with synthetic submissions in an authorized test community.
 
 ## Development history
 

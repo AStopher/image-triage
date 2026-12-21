@@ -2,6 +2,14 @@
 
 The image decoder, model, preprocessing, gates and credential verifier match the previously benchmarked source byte for byte. The full study below describes the 0.2 engine. The application layer has changed since that study. Its former queue and retention settings do not apply to this version.
 
+## Developer build 0.3.0
+
+On 21 December 2026 the private Devvit build from commit [166f00d](https://github.com/AStopher/image-triage/commit/166f00d) was installed in the assigned test subreddit. Reddit reported the installed version as 0.3.0 and its remote runtime logged **Image Triage install self-test passed**. This check created a 64 × 64 PNG in memory, decoded it, preprocessed the pixels and ran inference. It required no pixel match, no records and an absent credential status. It did not use a Reddit post or comment.
+
+The local release check passed 47 tests, type checking, the detector smoke test, simulated moderation and offline preview checks. Six embedded assets survived lossless packing byte for byte. The Devvit 0.15.8 local linker produced a 32,963,621-byte bundle against a 33,554,432-byte limit. An earlier build using Base64 alone exceeded the limit.
+
+This test confirms that inference ran in Reddit’s runtime for one generated negative case. It does not establish detection rates there, performance on real galleries, credential signature validation, settings UI behavior, media delivery or permission to moderate. Image fetching and live moderation stayed disabled.
+
 ## Pre-release tests on a Linux build host
 
 - All 44 tests in the initial 0.3 build passed. The offline preview also passed 24 rule selections, 18 evidence combinations, removal notice safety checks and all 30 paired comparisons.
