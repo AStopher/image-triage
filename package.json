@@ -15,7 +15,7 @@
     "dev": "node scripts/build.mjs --watch",
     "inspect": "node scripts/inspect.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "verify": "node scripts/check-release.mjs && pnpm run typecheck && pnpm test && pnpm run build && pnpm run smoke && node scripts/check-preview.mjs"
+    "verify": "node scripts/check-release.mjs && pnpm run typecheck && pnpm test && pnpm run build && node scripts/check-linked.mjs && pnpm run smoke && node scripts/check-preview.mjs"
   },
   "dependencies": {
     "@devvit/web": "0.15.8",

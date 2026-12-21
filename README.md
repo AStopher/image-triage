@@ -65,7 +65,7 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm run verify
 ~~~
 
-The verification command checks the README version, model digest and types, runs the tests, validates the manifest, builds the server and preview, and exercises the detector with simulated Reddit requests. The preview test runs against a simulated DOM. The **dev** command only watches local build files. Open **preview.html** in a browser to try the controls offline. To inspect a local file, run `pnpm run inspect path/to/image.jpg`.
+The verification command checks the README version, model digest and types, runs the tests, validates the manifest, builds the server and preview, and exercises the detector with simulated Reddit requests. The build packs embedded files into UTF-8 strings to fit Devvit’s 32 MiB limit, checks that every byte survives the conversion and measures the linked bundle with the pinned Devvit tools. The preview test runs against a simulated DOM. The **dev** command only watches local build files. Open **preview.html** in a browser to try the controls offline. To inspect a local file, run `pnpm run inspect path/to/image.jpg`.
 
 ## Preparing for media access
 
@@ -84,7 +84,7 @@ Validate runtime resource usage, settings callbacks, media access, queue behavio
 
 ### 0.3.0 · 2026-12-21
 
-The first public source release adds independent post and comment rules, a configurable removal reply, settings and menu diagnostics, and an offline preview. It removes the 0.2 background queue, scheduled jobs and counters. The detector, trained parameters, thresholds and credential policy are unchanged from 0.2. The installation check uses a generated 64 × 64 PNG to exercise the decoder and model without accessing community content.
+The first public source release adds independent post and comment rules, a configurable removal reply, settings and menu diagnostics, and an offline preview. It removes the 0.2 background queue, scheduled jobs and counters. The detector, trained parameters, thresholds and credential policy are unchanged from 0.2. Lossless packaging reduced the server file from 30,883,997 to 26,704,897 bytes. The locally linked build fits within the platform limit. The installation check uses a generated 64 × 64 PNG to exercise the decoder and model without accessing community content.
 
 For each new minor version, update this history and the version above, verify the build, then commit and push the source and README together. See the [release workflow](AGENTS.md).
 

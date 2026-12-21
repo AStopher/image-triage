@@ -1,3 +1,4 @@
+import {packedAssets} from './pack-assets.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isBuiltin } from 'node:module';
@@ -26,10 +27,11 @@ if(!isDeepStrictEqual(expected,{config,deployment:deploy})||parsed.permissions.h
   throw Error('Unexpected permissions or host configuration.');
 }
 const opts = {
+  write:false, plugins:[packedAssets],
   entryPoints: ['src/main.ts'], outfile:'dist/server/index.cjs',
   bundle:true, format:'cjs', platform:'node', target:'node24', loader:{'.bin':'base64','.wasm':'base64'},
   minify:true, sourcemap:false, metafile:true, legalComments:'inline',
-  logLevel:'info'
+  logLevel:'warning'
 };
 if (process.argv.includes('--watch')) {
   const ctx = await esbuild.context(opts);
