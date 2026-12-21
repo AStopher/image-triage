@@ -2,13 +2,14 @@ import {selection, type ItemId, type Match, type Source, extract, mediaId} from 
 
 export const ACTION_LABELS = {
   review: 'No automatic action',
-  queue: 'ModQueue · keep visible',
-  hold: 'ModQueue · hide for review',
-  remove: 'Remove and post a comment'
+  queue: 'Keep visible and send to the mod queue for review',
+  hold: 'Hide and send to the mod queue for review',
+  remove: 'Remove and post a public comment'
 } as const;
 export type ActionCode = keyof typeof ACTION_LABELS;
-export const DEFAULT_NOTICE = 'This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators by modmail for a review.';
-export const RULE_KEYS = ['postCreated','postOther','postPixel','commentCreated','commentOther','commentPixel'] as const;
+export const DEFAULT_NOTICE = 'This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators of r/{subreddit} by {modmail} to request a review.';
+const PREVIOUS_DEFAULT = 'This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators by modmail for a review.';
+export const RULE_KEYS = ['postAction','commentAction'] as const;
 export type Rules = Record<(typeof RULE_KEYS)[number], ActionCode> & {removalComment:string};
 export type RawRules = Partial<Record<keyof Rules,unknown>>;
 
@@ -16,29 +17,36 @@ function action(value:unknown):ActionCode {
   const name=selection(value);
   return name==='queue'||name==='hold'||name==='remove' ? name : 'review';
 }
-export function readRules(raw:RawRules={}):Rules {
-  const text=typeof raw.removalComment==='string' ? raw.removalComment.trim() : '';
-  // A malformed setting can never enable removal. A blank notice restores the default.
-  const invalid=(raw.removalComment!=null && typeof raw.removalComment!=='string') ||
-    text.length>500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text);
+
+/** Expand only trusted community metadata. Never interpolate a user, score or media URL. */
+export function renderNotice(raw:unknown,subreddit:string):string|undefined {
+  if(!/^[a-zA-Z0-9_]{1,32}$/.test(subreddit))return;
+  if(raw!=null && typeof raw!=='string')return;
+  const text=raw??'';
+  if(text.length>500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text))return;
+  const trimmed=text.trim();
+  const template=!trimmed || trimmed===PREVIOUS_DEFAULT ? DEFAULT_NOTICE : trimmed;
+  const link='[modmail](https://www.reddit.com/message/compose?to=%2Fr%2F'+subreddit+')';
+  const notice=template.replaceAll('{subreddit}',subreddit).replaceAll('{modmail}',link);
+  return notice.length<=500 ? notice : undefined;
+}
+
+export function readRules(raw:RawRules={},subreddit=''):Rules {
+  const notice=renderNotice(raw.removalComment,subreddit);
   const resolved={} as Rules;
+  // Never inherit automatic actions from an older, evidence-specific setting.
   for(const key of RULE_KEYS) {
     const choice=action(raw[key]);
-    resolved[key]=invalid && choice==='remove' ? 'review' : choice;
+    resolved[key]=!notice && choice==='remove' ? 'review' : choice;
   }
-  resolved.removalComment=invalid||!text ? DEFAULT_NOTICE : text;
+  resolved.removalComment=notice??'';
   return resolved;
 }
 
-/** Choose by provenance, never by the severity of the configured action. */
+/** Every qualifying match on a submission uses the same content-type action. */
 export function chooseAction(id:ItemId,matches:Match[],rules:Rules):ActionCode {
-  const all=new Set(matches.flatMap(m=>m.reasons));
-  const post=id.startsWith('t3_');
-  if(all.has('ai_created'))return post ? rules.postCreated : rules.commentCreated;
-  if(all.has('google_synthid')||all.has('ai_composite')||all.has('google_ai_parent'))
-    return post ? rules.postOther : rules.commentOther;
-  if(all.has('possible_synthid'))return post ? rules.postPixel : rules.commentPixel;
-  return 'review';
+  if(!matches.some(m=>m.reasons.length))return 'review';
+  return id.startsWith('t3_') ? rules.postAction : rules.commentAction;
 }
 
 /** Event hints may help private review, but a write must be traceable to the current item. */
@@ -68,7 +76,7 @@ export async function act(api:ModerationApi,id:ItemId,choice:WriteAction,notice:
       return 'queue';
     }
     if(choice==='hold'){
-      await api.filter(id,{keep:false,reason:'Image Triage requested moderator review.'});
+      await api.filter(id,{keep:false,reason:'ImageBouncer requested moderator review.'});
       return 'hold';
     }
     if(choice!=='remove'||!notice.trim()||notice.length>500)return 'protected';

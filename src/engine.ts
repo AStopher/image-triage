@@ -1,5 +1,5 @@
 import {evidence,extract,type Finding,type ItemId,type Policy,type Source,type Summary} from './core.ts';
-import {act,chooseAction,corroborated,RULE_KEYS,type ModerationApi,type Outcome,type Rules} from './actions.ts';
+import {act,chooseAction,corroborated,type ModerationApi,type Outcome,type Rules} from './actions.ts';
 
 export type Current={source:Source;permalink:string;authorId?:string;actionable?:boolean};
 export type Hints={body:string;attachments:string[];hasMedia:boolean};
@@ -67,8 +67,8 @@ export async function automatic(p:Ports,id:ItemId,hints:Hints):Promise<Outcome>{
   const start=p.now();
   try{
     const cfg=await p.config();
-    const kind=id.startsWith('t1_')?'comment':'post';
-    if(cfg.mode!=='auto'||!RULE_KEYS.some(k=>k.startsWith(kind)&&cfg.rules[k]!=='review'))return 'none';
+    const rule=id.startsWith('t1_')?'commentAction':'postAction';
+    if(cfg.mode!=='auto'||cfg.rules[rule]==='review')return 'none';
     const current=await p.current(id,cfg.includePrivate);
     if(!current?.actionable || !current.authorId || !matchesEvent(current,hints))return 'protected';
     const self=await p.appId();

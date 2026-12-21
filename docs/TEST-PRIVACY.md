@@ -1,6 +1,6 @@
-# Image Triage test privacy notice
+# ImageBouncer test privacy notice
 
-Effective 21 December 2026. The Image Triage maintainer operates this developer test only in [r/image_triage_dev](https://www.reddit.com/r/image_triage_dev/). Contact the maintainer by [test community modmail](https://www.reddit.com/message/compose?to=%2Fr%2Fimage_triage_dev) with privacy questions, correction requests or appeals. Please use a permalink where possible and do not send sensitive images.
+Effective 21 December 2026. The ImageBouncer maintainer operates this developer test only in [r/image_triage_dev](https://www.reddit.com/r/image_triage_dev/). Contact the maintainer by [test community modmail](https://www.reddit.com/message/compose?to=%2Fr%2Fimage_triage_dev) with privacy questions, correction requests or appeals. Please use a permalink where possible and do not send sensitive images.
 
 ## What the app uses
 

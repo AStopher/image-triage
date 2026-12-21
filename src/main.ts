@@ -13,7 +13,7 @@ import deployment from './deployment.json' with {type:'json'};
 function scope():Scope{
   const sub=context.subredditId, name=context.subredditName;
   return {
-    sub,now:Date.now,moderation:reddit,
+    sub,communityName:name,now:Date.now,moderation:reddit,
     async moderator(){
       if(!context.userId||!name)return false;
       const user=await reddit.getCurrentUser();
@@ -26,7 +26,7 @@ function scope():Scope{
       const candidate=policy(s.mode,s.gate);
       if(!deployment.enabled || (candidate.mode!=='off' &&
         !allowedCommunity(await reddit.getCurrentSubreddit(),sub,includePrivate)))candidate.mode='off';
-      return {...candidate,rules:readRules(s),includePrivate};
+      return {...candidate,rules:readRules(s,name),includePrivate};
     },
     async appId(){return (await reddit.getAppUser())?.id;},
     async current(id,priv){return loadCurrent(reddit,sub,id,priv);},

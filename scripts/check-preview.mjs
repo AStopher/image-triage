@@ -1,5 +1,5 @@
 /**
- * Run with Node from the built app root. Reads only the delivered preview.
+ * Compare the offline preview against the installation manifest.
  * Tests DOM interactions and branching, without a browser, network or accounts.
  */
 import {readFileSync} from 'node:fs';
@@ -7,6 +7,8 @@ import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 
 const html=readFileSync('preview.html','utf8');
+const settings=JSON.parse(readFileSync('devvit.json','utf8')).settings.subreddit;
+assert.doesNotMatch(html,/ModQueue|testOnSave|(?:post|comment)(?:Created|Other|Pixel)/);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.equal(scripts.length,1);
 assert.match(html,/connect-src 'none'/);
@@ -70,8 +72,8 @@ const change=(id,value)=>{const el=get(id);el.value=String(value);el.onchange();
 const edit=value=>{get('removalComment').value=value;get('removalComment').oninput();};
 const codes=['review','queue','hold','remove'];
 const targets=['post','comment'];
-const categories=['Created','Other','Pixel'];
-const keys=targets.flatMap(t=>categories.map(c=>t+c));
+const keys=targets.map(t=>t+'Action');
+const gates=['gateSigned','gateStrict','gateBalanced','gateBroad'];
 const pageMap={inbox:'queue',moderation:'rules',results:'metrics'};
 function page(tab){
   click(tab);
@@ -82,7 +84,7 @@ function page(tab){
 }
 function expectOutcome(code){
   assert.equal(get('scenarioResult').getAttribute('data-action'),code);
-  assert.equal(get('actionName').textContent,get('postCreated').list.find(o=>o.value===code).label);
+  assert.equal(get('actionName').textContent,get('postAction').list.find(o=>o.value===code).label);
   assert.equal(get('publicReply').hidden,code!=='remove');
   if(code!=='remove')assert.equal(get('replyText').textContent,'');
   if(code==='queue')assert.match(get('actionDetail').textContent,/stays visible/);
@@ -94,37 +96,55 @@ try{
     {timeout:5000,codeGeneration:{strings:false,wasm:false}});
   page('moderation');
   const defaultMessage=get('removalComment').value;
-  assert.ok(defaultMessage.trim().length>0 && defaultMessage.length<=500);
-  assert.equal(get('simEvidence').list.length,9);
+  assert.equal(defaultMessage,settings.removalComment.defaultValue);
+  const link='[modmail](https://www.reddit.com/message/compose?to=%2Fr%2Fgarden)';
+  const defaultReply=defaultMessage.replaceAll('{subreddit}','garden').replaceAll('{modmail}',link);
+  assert.ok(defaultReply.includes('r/garden') && defaultReply.includes(link));
+  assert.equal(get('simEvidence').list.length,10);
+  assert.deepEqual(get('gate').list.map(o=>o.value),settings.gate.options.map(o=>o.value));
+  assert.equal(get('gate').value,settings.gate.defaultValue);
   expectOutcome('review');
   for(const k of keys){
     assert.equal(get(k).value,'review');
     assert.deepEqual(get(k).list.map(o=>o.value),codes);
+    assert.deepEqual(get(k).list.map(o=>o.label),settings[k].options.map(o=>o.label));
   }
   for(const k of keys){
     for(const code of codes){
       change(k,code);
       assert.equal(get('simTarget').value,k.startsWith('post')?'post':'comment');
       expectOutcome(code);
-      if(k.endsWith('Pixel'))assert.equal(get('pixelCaution').hidden,code!=='remove'&&code!=='hold');
+      assert.equal(get('pixelCaution').hidden,code!=='remove'&&code!=='hold');
+      if(code==='remove')assert.equal(get('replyText').textContent,defaultReply);
     }
     change(k,'review');
   }
-  // A stronger signal wins even when the weaker category has the harsher response.
-  const post=['queue','hold','hold','hold','remove','hold','queue','queue','queue'];
-  const comment=['review','remove','remove','remove','hold','remove','review','review','review'];
-  for(const [key,value]of Object.entries({
-    postCreated:'queue',postOther:'hold',postPixel:'remove',
-    commentCreated:'review',commentOther:'remove',commentPixel:'hold'
-  }))change(key,value);
-  for(const target of targets){
-    change('simTarget',target);
-    for(const option of get('simEvidence').list){
-      change('simEvidence',option.value);
-      expectOutcome((target==='post'?post:comment)[Number(option.value)]);
+
+  // The two actions depend only on content type once the threshold is met.
+  // Signed evidence always qualifies. Missing evidence and partial checks never do.
+  change('postAction','queue');
+  change('commentAction','hold');
+  const pixelScores=[0.99,0.50,0.14];
+  for(const [i,radio] of gates.entries()){
+    const cutoff=get('gate').list[i].value;
+    change(radio,cutoff);
+    assert.equal(get('gate').value,cutoff);
+    assert.equal(get('pixelCaution').hidden,cutoff==='signed');
+    assert.ok(get('gateNumbers').textContent.includes(cutoff==='signed'?'No pixel check':cutoff));
+    for(const id of gates)assert.equal(get(id).checked,id===radio);
+    for(const target of targets){
+      change('simTarget',target);
+      for(const option of get('simEvidence').list){
+        change('simEvidence',option.value);
+        const index=Number(option.value);
+        const signed=index<4||index===7;
+        const hit=signed||(index>=4&&index<=6&&pixelScores[index-4]>=Number(cutoff));
+        expectOutcome(hit?(target==='post'?'queue':'hold'):'review');
+      }
     }
   }
-  change('postCreated','remove');
+  change('simEvidence','0');
+  change('postAction','remove');
   const markup='<img src=x onerror=alert(1)> & **Markdown**'+String.fromCharCode(10)+'Use modmail.';
   edit(markup);
   expectOutcome('remove');
@@ -132,7 +152,7 @@ try{
   assert.equal(get('replyText').innerHTML,'');
   assert.ok(!Object.values(nodes).some(node=>node.innerHTML.includes(markup)));
   edit('  ');
-  assert.equal(get('replyText').textContent,defaultMessage);
+  assert.equal(get('replyText').textContent,defaultReply);
   edit('x'.repeat(500));
   expectOutcome('remove');
   assert.equal(get('replyText').textContent.length,500);
@@ -140,9 +160,17 @@ try{
   // An overlong value can only be injected programmatically past maxlength.
   edit('x'.repeat(501));
   expectOutcome('review');
+  assert.equal(get('noticeWarning').hidden,false);
+  edit('x'.repeat(469)+'{modmail}');
+  expectOutcome('review');
+  assert.equal(get('removalComment').getAttribute('aria-invalid'),'true');
+  edit('Contact r/{subreddit} via {modmail}.');
+  expectOutcome('remove');
+  assert.equal(get('replyText').textContent,'Contact r/garden via '+link+'.');
+  assert.equal(get('noticeWarning').hidden,true);
   click('restoreComment');
   expectOutcome('remove');
-  assert.equal(get('replyText').textContent,defaultMessage);
+  assert.equal(get('replyText').textContent,defaultReply);
   edit('A different message');
   click('resetRules');
   for(const key of keys)assert.equal(get(key).value,'review');
@@ -151,11 +179,15 @@ try{
   assert.equal(get('simEvidence').value,'0');
   assert.equal(get('pixelCaution').hidden,true);
   expectOutcome('review');
-  console.log('Passed 24 rule selections, 18 evidence scenarios, reply safety, length and reset.');
+  assert.equal(get('gate').value,'0.99');
+  assert.equal(get('gateStrict').checked,true);
+  console.log('Passed 8 action selections, 80 threshold and content scenarios, reply safety, length and reset.');
 
   page('inbox');
   assert.equal(get('items').list.length,4);
   change('gate','signed');
+  assert.equal(get('gateSigned').checked,true);
+  assert.equal(get('gateStrict').checked,false);
   assert.equal(get('items').list.length,3);
   click('form');
   assert.equal(get('native').open,true);
@@ -169,6 +201,7 @@ try{
   assert.equal(get('gate').value,'0.99');
   assert.equal(get('items').list.length,4);
   change('gate','0.14');
+  assert.equal(get('gateBroad').checked,true);
   assert.equal(get('items').list.length,6);
   get('items').list[2].onclick();
   click('tryRules');

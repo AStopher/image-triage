@@ -1,3 +1,4 @@
+import {renderNotice} from './actions.ts';
 import {installationTest} from './install-test.ts';
 import {Hono} from 'hono';
 import type {MenuItemRequest,SettingsValidationResponse} from '@devvit/web/shared';
@@ -20,19 +21,18 @@ export function createRouter(getScope:()=>Scope,links:Links) {
       return c.json({});
     });
   }
-  // These routes validate only non-sensitive installation settings. No media input is accepted.
+  // The mode is present even when checks are off. Test every time Devvit validates settings.
   app.post('/internal/settings/test',async c=>{
-    const {value}=await c.req.json<{value?:unknown}>();
-    if(value===undefined||value===false)return c.json({success:true});
-    const success=value===true && await getScope().selfTest();
+    const success=await getScope().selfTest();
     const reply:SettingsValidationResponse=success?{success:true}:
-      {success:false,error:'The local PNG test failed. Keep checks off and verify the build.'};
+      {success:false,error:'The detector failed its test image. Check the build before saving.'};
     return c.json(reply);
   });
   app.post('/internal/settings/notice',async c=>{
     const {value}=await c.req.json<{value?:unknown}>();
-    const good=value==null || (typeof value==='string' && value.length<=500 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value));
-    return c.json(good?{success:true}:{success:false,error:'Use a removal comment up to 500 characters. Leave it blank for the default.'});
+    // Some validation contexts omit the community name. Budget for the longest supported name.
+    const notice=renderNotice(value,getScope().communityName||'x'.repeat(32));
+    return c.json(notice?{success:true}:{success:false,error:'Use a valid removal comment of at most 500 characters after expanding the community name and modmail link.'});
   });
   app.post('/internal/event/:kind',async c=>{
     if(!links.enabled)return c.json({});

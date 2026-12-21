@@ -1,6 +1,6 @@
-# Image Triage test terms
+# ImageBouncer test terms
 
-Effective 21 December 2026. The Image Triage maintainer operates this developer test only in [r/image_triage_dev](https://www.reddit.com/r/image_triage_dev/). These terms cover the test deployment. They do not authorize deployment in other communities.
+Effective 21 December 2026. The ImageBouncer maintainer operates this developer test only in [r/image_triage_dev](https://www.reddit.com/r/image_triage_dev/). These terms cover the test deployment. They do not authorize deployment in other communities.
 
 ## Purpose and scope
 

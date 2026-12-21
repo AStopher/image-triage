@@ -59,78 +59,72 @@
   },
   "settings": {
     "subreddit": {
-      "includePrivate": {
-        "type": "boolean",
-        "label": "Allow processing in this private community",
-        "helpText": "Private subreddits need separate moderator opt-in. Check the community policy first.",
-        "defaultValue": false
-      },
       "mode": {
         "type": "select",
         "label": "Image checks",
-        "helpText": "Manual checks are private previews. Automatic checks use the six rules below. No image or result history is saved by this app.",
+        "helpText": "Manual checks show a private result. Automatic checks apply the post and comment actions below. Saving runs a detector test on a generated image.",
         "options": [
           {
             "label": "Off",
             "value": "off"
           },
           {
-            "label": "Moderators can request individual checks",
+            "label": "Manual · moderators request individual checks",
             "value": "manual"
           },
           {
-            "label": "Check new and edited posts and comments",
+            "label": "Automatic · check new and edited posts and comments",
             "value": "auto"
           }
         ],
-        "defaultValue": "off"
+        "defaultValue": "off",
+        "validationEndpoint": "/internal/settings/test"
+      },
+      "includePrivate": {
+        "type": "boolean",
+        "label": "Allow checks in a private community",
+        "helpText": "Turn this on only if your private community agrees to image checks. It has no effect in public communities.",
+        "defaultValue": false
       },
       "gate": {
         "type": "select",
         "label": "Evidence threshold",
-        "helpText": "Signed records are always considered. Pixel flags can be wrong. Use signed only for the fewest false alarms.",
+        "helpText": "All options check signed records of AI use. The numbers set the minimum pixel score. Lower scores catch more watermarks but can flag more genuine images. Scores are not probabilities.",
         "options": [
           {
-            "label": "Signed records only",
+            "label": "Signed records only · fewest false alarms",
             "value": "signed"
           },
           {
-            "label": "Signed records and strict pixel matches (0.99)",
+            "label": "Strict (0.99) · flag only the strongest pixel matches",
             "value": "0.99"
           },
           {
-            "label": "Signed records and conservative pixel matches (0.50)",
+            "label": "Balanced (0.50) · catch more matches with more false alarms",
             "value": "0.50"
           },
           {
-            "label": "Signed records and wider pixel matches (0.14)",
+            "label": "Broad (0.14) · most matches and most false alarms",
             "value": "0.14"
           }
         ],
         "defaultValue": "0.99"
       },
-      "testOnSave": {
-        "type": "boolean",
-        "label": "Test the detector when saving",
-        "helpText": "Runs a generated PNG through the engine during validation. A failed check blocks saving. To try an existing Reddit image or preview saved rules privately, open Test image rules in the community menu.",
-        "defaultValue": false,
-        "validationEndpoint": "/internal/settings/test"
-      },
-      "postCreated": {
+      "postAction": {
         "type": "select",
-        "label": "Posts · signed AI creation",
-        "helpText": "Signed AI creation takes precedence across all images.",
+        "label": "When a post matches",
+        "helpText": "Applies to any qualifying image in the post. Review matches before removing content, as checks can make mistakes.",
         "options": [
           {
             "label": "No automatic action",
             "value": "review"
           },
           {
-            "label": "Send to ModQueue and keep visible",
+            "label": "Keep visible and send to the mod queue for review",
             "value": "queue"
           },
           {
-            "label": "Hide pending ModQueue review",
+            "label": "Hide and send to the mod queue for review",
             "value": "hold"
           },
           {
@@ -140,117 +134,21 @@
         ],
         "defaultValue": "review"
       },
-      "postOther": {
+      "commentAction": {
         "type": "select",
-        "label": "Posts · other signed evidence",
-        "helpText": "Includes a signed edit, composite or source history. This can describe just part of an image.",
+        "label": "When a comment matches",
+        "helpText": "Applies to any qualifying image in the comment. Review matches before removing content, as checks can make mistakes.",
         "options": [
           {
             "label": "No automatic action",
             "value": "review"
           },
           {
-            "label": "Send to ModQueue and keep visible",
+            "label": "Keep visible and send to the mod queue for review",
             "value": "queue"
           },
           {
-            "label": "Hide pending ModQueue review",
-            "value": "hold"
-          },
-          {
-            "label": "Remove and post a public comment",
-            "value": "remove"
-          }
-        ],
-        "defaultValue": "review"
-      },
-      "postPixel": {
-        "type": "select",
-        "label": "Posts · pixel-only match",
-        "helpText": "Only applies without qualifying signed evidence. Pixels can produce false alarms. Prefer review.",
-        "options": [
-          {
-            "label": "No automatic action",
-            "value": "review"
-          },
-          {
-            "label": "Send to ModQueue and keep visible",
-            "value": "queue"
-          },
-          {
-            "label": "Hide pending ModQueue review",
-            "value": "hold"
-          },
-          {
-            "label": "Remove and post a public comment",
-            "value": "remove"
-          }
-        ],
-        "defaultValue": "review"
-      },
-      "commentCreated": {
-        "type": "select",
-        "label": "Comments · signed AI creation",
-        "helpText": "Signed AI creation takes precedence across all images.",
-        "options": [
-          {
-            "label": "No automatic action",
-            "value": "review"
-          },
-          {
-            "label": "Send to ModQueue and keep visible",
-            "value": "queue"
-          },
-          {
-            "label": "Hide pending ModQueue review",
-            "value": "hold"
-          },
-          {
-            "label": "Remove and post a public comment",
-            "value": "remove"
-          }
-        ],
-        "defaultValue": "review"
-      },
-      "commentOther": {
-        "type": "select",
-        "label": "Comments · other signed evidence",
-        "helpText": "Includes a signed edit, composite or source history. This can describe just part of an image.",
-        "options": [
-          {
-            "label": "No automatic action",
-            "value": "review"
-          },
-          {
-            "label": "Send to ModQueue and keep visible",
-            "value": "queue"
-          },
-          {
-            "label": "Hide pending ModQueue review",
-            "value": "hold"
-          },
-          {
-            "label": "Remove and post a public comment",
-            "value": "remove"
-          }
-        ],
-        "defaultValue": "review"
-      },
-      "commentPixel": {
-        "type": "select",
-        "label": "Comments · pixel-only match",
-        "helpText": "Only applies without qualifying signed evidence. Pixels can produce false alarms. Prefer review.",
-        "options": [
-          {
-            "label": "No automatic action",
-            "value": "review"
-          },
-          {
-            "label": "Send to ModQueue and keep visible",
-            "value": "queue"
-          },
-          {
-            "label": "Hide pending ModQueue review",
+            "label": "Hide and send to the mod queue for review",
             "value": "hold"
           },
           {
@@ -263,8 +161,8 @@
       "removalComment": {
         "type": "paragraph",
         "label": "Public removal comment",
-        "helpText": "Used for both posts and comments. Up to 500 characters. A blank value restores the default. Reddit retains posted replies.",
-        "defaultValue": "This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators by modmail for a review.",
+        "helpText": "Posted after a removal. Use {subreddit} for the community name and {modmail} for a link to its moderators. Limit the final Markdown to 500 characters. Leave blank for the default.",
+        "defaultValue": "This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators of r/{subreddit} by {modmail} to request a review.",
         "validationEndpoint": "/internal/settings/notice"
       }
     }

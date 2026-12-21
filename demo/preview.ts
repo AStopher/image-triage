@@ -1,5 +1,5 @@
-import {evidence, labels, type Finding, type Gate, type Evidence, type Summary, type Match} from '../src/core.ts';
-import {chooseAction, DEFAULT_NOTICE, ACTION_LABELS, readRules, RULE_KEYS, type ActionCode, type Rules} from '../src/actions.ts';
+import {evidence, labels, type Finding, type Gate, type Evidence, type Summary} from '../src/core.ts';
+import {chooseAction, DEFAULT_NOTICE, renderNotice, ACTION_LABELS, readRules, RULE_KEYS, type ActionCode, type Rules} from '../src/actions.ts';
 import {showStatus} from '../src/ui.ts';
 
 const byId = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -65,14 +65,21 @@ const descriptions:Record<Evidence,string>={
   ai_created:'A verified creation action declares that a trained generative model produced the image.',
   google_ai_parent:'The signed source record describes AI creation and watermark application before a later export. It does not establish what survived in the final pixels.',
   ai_composite:'The signed edit record declares AI content in a composite. It may affect only part of the work.',
-  possible_synthid:'The original score passed the chosen cutoff and the second classifier agreed. The cutoff is not the probability that this image was generated.'
+  possible_synthid:'The original score passed the chosen cutoff and the second classifier agreed. The score cannot establish how likely it is that AI generated this image.'
 };
 const trade:Record<Gate,string>={
-  signed:'Pixel-only matches are hidden. Unsigned images can be missed.',
-  '0.99':'41 false flags in 59,891 controls · 63 of 279 signed images matched by pixels',
-  '0.50':'94 false flags in 59,891 controls · 141 of 279 signed images matched by pixels',
-  '0.14':'142 false flags in 59,891 controls · 174 of 279 signed images matched by pixels'
+  signed:'Only signed claims of AI use qualify. Unsigned images can be missed.',
+  '0.99':'Signed records and the strongest pixel matches. Fewer false alarms, more missed watermarks.',
+  '0.50':'Signed records and more pixel matches. More genuine images may be flagged than at 0.99.',
+  '0.14':'Signed records and the widest range of pixel matches. This setting produced the most false alarms.'
 };
+const counts:Record<Gate,string>={
+  signed:'No pixel check. A missing signature cannot establish who created the image.',
+  '0.99':'Pixel test at 0.99 flagged 41 of 59,891 controls and detected 63 of 279 images with signed watermark records.',
+  '0.50':'Pixel test at 0.50 flagged 94 of 59,891 controls and detected 141 of 279 images with signed watermark records.',
+  '0.14':'Pixel test at 0.14 flagged 142 of 59,891 controls and detected 174 of 279 images with signed watermark records.'
+};
+const thresholdInputs:Record<Gate,string>={signed:'gateSigned','0.99':'gateStrict','0.50':'gateBalanced','0.14':'gateBroad'};
 const dismissed = new Set<number>();
 let active=0;
 let timer:ReturnType<typeof setTimeout>;
@@ -88,7 +95,7 @@ function segment(tab:'inbox'|'moderation'|'results') {
 }
 const gate=()=>select('gate').value as Gate;
 function reset() {
-  dismissed.clear();active=0;select('gate').value='0.99';draw();
+  dismissed.clear();active=0;setThreshold('0.99');
   byId('items').scrollLeft=0;notify('Examples restored');
 }
 function draw() {
@@ -145,72 +152,85 @@ function draw() {
 button('reset').onclick=reset;
 button('inbox').onclick=()=>segment('inbox');
 button('results').onclick=()=>{segment('results');compare();};
-select('gate').onchange=draw;
-draw();
-
-// Fictional completed checks. Descriptions identify the test cases. The app
-// chooses the action, including the priority of evidence across a gallery.
-type Signal = 'Created' | 'Other' | 'Pixel';
-type Scenario = {name:string; signal:Signal; art:number; matches:Match[]};
+// These scenarios use the same threshold and action logic as the app. Some
+// share the sample findings so switching tabs preserves the exact example.
+type Scenario = {name:string; art:number; finding:Finding; skipped?:number};
 const scenarios:Scenario[]=[
-  {name:'Signed AI creation',signal:'Created',art:2,matches:[{image:1,reasons:['ai_created']}]},
-  {name:'Signed watermark',signal:'Other',art:0,matches:[{image:1,reasons:['google_synthid']}]},
-  {name:'Signed AI composite',signal:'Other',art:4,matches:[{image:1,reasons:['ai_composite']}]},
-  {name:'Signed AI source',signal:'Other',art:3,matches:[{image:1,reasons:['google_ai_parent']}]},
-  {name:'Pixel match only',signal:'Pixel',art:1,matches:[{image:1,reasons:['possible_synthid']}]},
-  {name:'Watermark + pixel match',signal:'Other',art:5,matches:[{image:1,reasons:['google_synthid','possible_synthid']}]},
-  {name:'All three rules match',signal:'Created',art:0,matches:[
-    {image:1,reasons:['possible_synthid']},{image:2,reasons:['google_ai_parent']},{image:3,reasons:['ai_created']}
-  ]},
-  {name:'Creation + watermark',signal:'Created',art:0,matches:[{image:1,reasons:['google_synthid','ai_created']}]},
-  {name:'Creation + mark + pixels',signal:'Created',art:0,matches:[{image:1,reasons:['google_synthid','ai_created','possible_synthid']}]}
+  {name:'Signed creation',art:2,finding:cases[2]!.result},
+  {name:'Signed watermark',art:0,finding:{schema:1,pixel:null,records:['google_synthid'],recordStatus:'trusted'}},
+  {name:'Signed composite',art:4,finding:{schema:1,pixel:null,records:['ai_composite'],recordStatus:'trusted'}},
+  {name:'Signed AI source',art:3,finding:cases[3]!.result},
+  {name:'Pixels · strict',art:1,finding:{schema:1,pixel:'0.99',records:[],recordStatus:'absent'}},
+  {name:'Pixels · balanced',art:4,finding:cases[4]!.result},
+  {name:'Pixels · broad',art:5,finding:cases[5]!.result},
+  {name:'Signed + pixels',art:0,finding:cases[0]!.result},
+  {name:'No evidence',art:3,finding:{schema:1,pixel:null,records:[],recordStatus:'absent'}},
+  {name:'Incomplete check',art:1,finding:cases[1]!.result,skipped:cases[1]!.skipped}
 ];
 const codes:ActionCode[]=['review','queue','hold','remove'];
 const textBox=byId<HTMLTextAreaElement>('removalComment');
 const sampleTarget=select('simTarget');
 const sampleSignal=select('simEvidence');
-const ruleNames:Record<Signal,string>={
-  Created:'Rule 1 · Signed AI creation',Other:'Rule 2 · Other signed evidence',Pixel:'Rule 3 · Pixel match only'
-};
+const community='garden';
 const consequences:Record<ActionCode,string>={
-  review:'The app takes no action on Reddit. The content stays visible and the result is discarded.',
-  queue:'The item goes to Reddit’s moderation queue. It stays visible and no reply is posted.',
-  hold:'Reddit hides the item and puts it in the moderation queue. A moderator can review it there. No reply is posted.',
-  remove:'The item is removed. After removal succeeds, the app posts the public reply below.'
+  review:'The app takes no action. The item stays visible and the result is discarded.',
+  queue:'Reddit adds the item to the mod queue. It stays visible and no reply is posted.',
+  hold:'Reddit hides the item and sends it to the mod queue for review. No reply is posted.',
+  remove:'After removing the item, ImageBouncer posts the public reply below.'
 };
 function simulate() {
   const scenario=scenarios[Number(sampleSignal.value)] ?? scenarios[0]!;
   const isComment=sampleTarget.value==='comment';
+  const g=gate();
   const rules:Rules=readRules({
-    ...Object.fromEntries(RULE_KEYS.map(key=>[key,select(key).value])),
+    postAction:select('postAction').value,commentAction:select('commentAction').value,
     removalComment:textBox.value
-  });
-  const code=chooseAction(isComment?'t1_example':'t3_example',scenario.matches,rules);
+  },community);
+  const reasons=evidence(scenario.finding,g);
+  const eligible=reasons.length>0&&!scenario.skipped;
+  const code=eligible?chooseAction(isComment?'t1_example':'t3_example',[{image:1,reasons}],rules):'review';
   const risk=(a:ActionCode)=>a==='hold'||a==='remove';
-  byId('pixelCaution').hidden=!risk(rules.postPixel)&&!risk(rules.commentPixel);
-  byId('noticeLength').textContent=textBox.value.length+' / 500';
+  byId('pixelCaution').hidden=g==='signed'||(!risk(rules.postAction)&&!risk(rules.commentAction));
+  const reply=renderNotice(textBox.value,community);
+  byId('noticeWarning').hidden=reply!==undefined;
+  textBox.setAttribute('aria-invalid',String(reply===undefined));
+  byId('noticeLength').textContent=reply===undefined?'Check reply':reply.length+' / 500';
   byId('scenarioArt').innerHTML=art(scenario.art);
-  byId('ruleUsed').textContent=(isComment?'Comment':'Post')+' · '+ruleNames[scenario.signal];
+  const signal=scenario.skipped?'Check incomplete':!eligible?'No match':reasons.includes('possible_synthid')?
+    (reasons.length>1?'Signed + pixels':'Pixel match'):'Signed record';
+  byId('ruleUsed').textContent=(isComment?'Comment':'Post')+' · '+signal;
   byId('scenarioResult').setAttribute('data-action',code);
   byId('actionName').textContent=ACTION_LABELS[code];
-  byId('actionDetail').textContent=consequences[code];
+  const invalidReply=reply===undefined&&select(isComment?'commentAction':'postAction').value==='remove';
+  byId('actionDetail').textContent=scenario.skipped?'One image was unavailable. ImageBouncer takes no action when a check is incomplete.':
+    !eligible?'No evidence qualified at this threshold. ImageBouncer takes no action.':
+    invalidReply?'Edit the removal comment before continuing. The app takes no action.':consequences[code];
   byId('publicReply').hidden=code!=='remove';
   byId('replyText').textContent=code==='remove'?rules.removalComment:'';
+}
+function setThreshold(value:Gate) {
+  select('gate').value=value;
+  for(const [g,id] of Object.entries(thresholdInputs))byId<HTMLInputElement>(id).checked=value===g;
+  byId('gateNumbers').textContent=counts[value];
+  draw();
+  simulate();
 }
 function restoreRules(){
   for(const key of RULE_KEYS)select(key).value='review';
   sampleTarget.value='post';sampleSignal.value='0';textBox.value=DEFAULT_NOTICE;
-  simulate();
+  setThreshold('0.99');
 }
 for(const key of RULE_KEYS){
   const picker=select(key);
   for(const code of codes)picker.add(new Option(ACTION_LABELS[code],code));
   picker.onchange=()=>{
-    sampleTarget.value=key.startsWith('comment')?'comment':'post';
-    const sample=scenarios[Number(sampleSignal.value)];
-    if(!sample||!key.endsWith(sample.signal))sampleSignal.value=String(scenarios.findIndex(s=>key.endsWith(s.signal)));
+    sampleTarget.value=key==='commentAction'?'comment':'post';
     simulate();
   };
+}
+select('gate').onchange=()=>setThreshold(gate());
+for(const value of Object.keys(thresholdInputs) as Gate[]){
+  byId<HTMLInputElement>(thresholdInputs[value]).onchange=()=>setThreshold(value);
 }
 scenarios.forEach((s,i)=>sampleSignal.add(new Option(s.name,String(i))));
 sampleTarget.onchange=simulate;
@@ -221,16 +241,13 @@ button('moderation').onclick=()=>segment('moderation');
 button('tryRules').onclick=()=>{
   const sample=cases[active];
   if(sample){
-    const reasons=evidence(sample.result,gate());
     sampleTarget.value=sample.kind==='Post'?'post':'comment';
-    const match=scenarios.findIndex(s=>s.matches.length===1&&s.matches[0]!.reasons.length===reasons.length&&
-      s.matches[0]!.reasons.every(reason=>reasons.includes(reason)));
-    sampleSignal.value=String(match>=0?match:0);
+    sampleSignal.value=String(Math.max(0,scenarios.findIndex(s=>s.finding===sample.result)));
     simulate();
   }
   segment('moderation');
 };
-button('resetRules').onclick=()=>{restoreRules();notify('All automatic actions turned off in the preview');};
+button('resetRules').onclick=()=>{restoreRules();notify('Settings restored. All automatic actions are off in this preview.');};
 restoreRules();
 
 // Directly generated from the verified, paired all-scored benchmark.

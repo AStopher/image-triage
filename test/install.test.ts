@@ -11,6 +11,6 @@ test('Installation and upgrade use only the generated diagnostic, even while HTT
   await call('lifecycle/install',{});
   scope.selfTest=async()=>{throw Error('sensitive diagnostic detail');};
   await call('lifecycle/upgrade',{});
-  assert.deepEqual(lines,[['Image Triage install self-test passed'],['Image Triage install self-test failed']]);
+  assert.deepEqual(lines,[['ImageBouncer install self-test passed'],['ImageBouncer install self-test failed']]);
   assert.equal(log.length+requested.length,0);
 });

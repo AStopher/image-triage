@@ -1,4 +1,4 @@
-# Image Triage release workflow
+# ImageBouncer release workflow
 
 The maintainer has requested a public commit and push for every new minor release.
 

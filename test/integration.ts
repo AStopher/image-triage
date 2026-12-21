@@ -7,7 +7,7 @@ import {selfTest} from '../src/self-test.ts';
 export async function replay(inspect:Inspector,bytes:Uint8Array,type:string,comment:boolean,gate:Gate='0.99'){
   const {scope,post,comment:reply,cfg,call,log}=fake();
   cfg.gate=gate;
-  cfg.rules.postCreated=cfg.rules.commentCreated=cfg.rules.postPixel=cfg.rules.commentPixel='remove';
+  cfg.rules.postAction=cfg.rules.commentAction='remove';
   const url='https://i.redd.it/testmedia.'+type.split('/')[1];
   post.source={url};reply.source={body:'![img]('+url+')'};
   const seen:Finding[]=[];
@@ -21,7 +21,7 @@ export async function replay(inspect:Inspector,bytes:Uint8Array,type:string,comm
   assert.equal(response.showForm?.name,'detail');
   assert.equal(seen.length,1);
   scope.selfTest=()=>selfTest(inspect);
-  assert.deepEqual(await call('settings/test',{value:true,isEditing:true}),{success:true});
+  assert.deepEqual(await call('settings/test',{value:['auto'],isEditing:true}),{success:true});
   assert.deepEqual(log,[]);
   return {...seen[0],review:evidence(seen[0]!,gate).length>0};
 }

@@ -1,6 +1,10 @@
-# Image Triage 0.3 validation
+# ImageBouncer validation
 
 The image decoder, model, preprocessing, gates and credential verifier match the previously benchmarked source byte for byte. The full study below describes the 0.2 engine. The application layer has changed since that study. Its former queue and retention settings do not apply to this version.
+
+## Version 0.4.0
+
+The settings and moderation changes passed 49 local tests, including validation with the detector enabled on every save, default removal-message upgrades, malformed configurations, community-specific modmail links and the two independent action settings. Tests exercise an invalid detector as well as the success case. The preview passed all eight action selections and 80 content and threshold combinations. The model and the earlier benchmark inputs are unchanged. These checks do not establish that a live image can be downloaded or that Reddit will accept a moderation action.
 
 ## Developer build 0.3.0
 
@@ -14,7 +18,7 @@ This test confirms that inference ran in Reddit’s runtime for one generated ne
 
 - All 44 tests in the initial 0.3 build passed. The offline preview also passed 24 rule selections, 18 evidence combinations, removal notice safety checks and all 30 paired comparisons.
 - A bundled sample of 21 images reproduced 19 supported pixel and credential decisions. Two unsupported files were rejected. There were zero external network calls in these checks.
-- Both configurations passed the Devvit 0.15.8 schema and build checks. No live images, subreddit settings, ModQueue entries or Reddit comments were involved in the moderation tests. No upload or installation was performed.
+- Both configurations passed the Devvit 0.15.8 schema and build checks. No live images, subreddit settings, mod queue entries or Reddit comments were involved in the moderation tests. No upload or installation was performed.
 - The app has no Redis calls or scheduled jobs. The menu permission is required by the pinned SDK. Reddit’s platform-level form authorization, settings and moderation records remain outside the application’s control.
 - The end-to-end test cannot establish Reddit delivery, runtime resource limits, successful validation callbacks, or actual moderation permissions. Run an authorized test before enabling live actions.
 

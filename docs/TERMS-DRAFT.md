@@ -1,4 +1,4 @@
-# Image Triage terms
+# ImageBouncer terms
 
 Draft for operator review. Supply operator identity, effective date, support contact and applicable terms before publishing.
 

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Image Triage · Local moderator preview</title>
+<title>ImageBouncer · Local moderator preview</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <header><div class="wide top">
-<div class="brand"><svg viewBox="0 0 38 38" width="36" height="36" aria-hidden="true"><rect x="0" y="0" width="38" height="38" rx="11" fill="#164e41"/><path d="M9 23v-10a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6M9 25l7-7 5 5 4-4M9 28h10" stroke="#f7f7ee" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="22.8" cy="14.3" r="2.2" fill="#efba77"/><path d="m22.5 27 2.7 2.5 5.6-6.4" stroke="#eac385" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Image Triage</div>
+<div class="brand"><svg viewBox="0 0 38 38" width="36" height="36" aria-hidden="true"><rect x="0" y="0" width="38" height="38" rx="11" fill="#164e41"/><path d="M9 23v-10a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6M9 25l7-7 5 5 4-4M9 28h10" stroke="#f7f7ee" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="22.8" cy="14.3" r="2.2" fill="#efba77"/><path d="m22.5 27 2.7 2.5 5.6-6.4" stroke="#eac385" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>ImageBouncer</div>
 <nav aria-label="Sections"><button id="inbox" aria-pressed="true" aria-controls="queue">Examples</button><button id="moderation" aria-pressed="false" aria-controls="rules">Moderation</button><button id="results" aria-pressed="false" aria-controls="metrics">Detector results</button></nav>
 <div class="local"><span></span>Offline preview</div>
 </div></header>
@@ -18,55 +18,56 @@
 <div class="headline"><div><p class="eyebrow">Manual check · Practice</p><h1>Explore image checks</h1>
 <p class="lede">Try fictional examples. Manual checks are read-only and the app saves no history.</p></div>
 <button id="reset" class="light">↺ &nbsp; Reset examples</button></div>
-<div class="settings"><div><label for="gate">Evidence to review</label>
-<select id="gate"><option value="signed">Signed records only</option><option value="0.99" selected>Signed + strict pixels (0.99)</option><option value="0.50">Signed + conservative pixels (0.50)</option><option value="0.14">Signed + wider pixels (0.14)</option></select></div>
-<p id="trade"></p></div>
+<div class="settings"><div><label for="gate">Evidence threshold</label>
+<select id="gate" aria-describedby="trade"><option value="signed">Signed records only</option><option value="0.99" selected>Strict (0.99)</option><option value="0.50">Balanced (0.50)</option><option value="0.14">Broad (0.14)</option></select></div>
+<p id="trade" aria-live="polite"></p></div>
 <div class="workspace">
 <aside><div class="row cap"><h2>Sample images</h2><span class="badge">Fictional</span></div><div id="items"></div>
 <div class="tip"><b>Practice only</b>Dismissing an example just hides it on this page. Reset the examples to see it again.</div></aside>
 <article id="inspect" aria-live="polite"></article></div>
-<p class="fine">Try the <button class="inlineLink" id="tryRules">moderation settings</button> to see what an automatic check could do. Automatic checks are off in the delivered configuration.</p>
+<p class="fine">Try the <button class="inlineLink" id="tryRules">moderation settings</button> to see what an automatic check could do. Reddit runs a detector test each time you save installation settings.</p>
 </section>
 <section id="rules" hidden>
 <div class="headline"><div><p class="eyebrow">Subreddit settings · Simulation</p><h1>Moderation actions</h1>
-<p class="lede">Choose what happens after an automatic match. Nothing here is saved or sent to Reddit.</p></div>
+<p class="lede">Try the settings for a fictional community. This preview never saves changes or contacts Reddit.</p></div>
 <button class="light" id="resetRules">↺ &nbsp; Reset settings</button></div>
 <div class="ruleLayout">
 <div class="ruleControls">
 <div class="panel rulePanel">
-<div class="row"><h2>Actions by evidence</h2><span class="badge">Automatic checks</span></div>
-<p class="helper">The first matching rule wins, even if several images match. Manual checks are read-only.</p>
-<fieldset class="ruleGroup"><legend><span>1</span> Signed AI creation</legend>
-<p class="helper">A verified record declares that AI generated the image.</p>
-<div class="rulePair"><label>Posts<select id="postCreated" aria-label="Posts with signed AI creation"></select></label>
-<label>Comments<select id="commentCreated" aria-label="Comments with signed AI creation"></select></label></div>
+<h2 id="thresholdTitle">Evidence threshold</h2>
+<p class="helper" id="gateGuide">Every option checks signed records for AI use. The numbers set the minimum pixel score. They do not measure certainty.</p>
+<fieldset class="thresholds" aria-labelledby="thresholdTitle" aria-describedby="gateGuide">
+<label><input type="radio" id="gateSigned" name="threshold" value="signed"><span>Signed records only<small>Skip pixel checks for the fewest false alarms. Unsigned images can be missed.</small></span></label>
+<label><input type="radio" id="gateStrict" name="threshold" value="0.99" checked><span>Strict (0.99)<small>Add only the strongest pixel matches. This misses many watermarked images.</small></span></label>
+<label><input type="radio" id="gateBalanced" name="threshold" value="0.50"><span>Balanced (0.50)<small>Catch more watermarks at the cost of more false alarms.</small></span></label>
+<label><input type="radio" id="gateBroad" name="threshold" value="0.14"><span>Broad (0.14)<small>Catch the most watermarks, with the most false alarms.</small></span></label>
 </fieldset>
-<fieldset class="ruleGroup"><legend><span>2</span> Other signed evidence</legend>
-<p class="helper">A watermark, an AI edit or an earlier AI source may cover only part of the work.</p>
-<div class="rulePair"><label>Posts<select id="postOther" aria-label="Posts with other signed evidence"></select></label>
-<label>Comments<select id="commentOther" aria-label="Comments with other signed evidence"></select></label></div>
-</fieldset>
-<fieldset class="ruleGroup"><legend><span>3</span> Pixel match only</legend>
-<p class="helper">A pattern passed the selected threshold. Ordinary photographs and textures can trigger false alarms.</p>
-<div class="rulePair"><label>Posts<select id="postPixel" aria-label="Posts with a pixel match only"></select></label>
-<label>Comments<select id="commentPixel" aria-label="Comments with a pixel match only"></select></label></div>
-<p id="pixelCaution" class="caveat warn" role="status" hidden>Pixel evidence alone can be wrong. Consider leaving the item visible for moderator review.</p>
-</fieldset>
+<p class="helper" id="gateNumbers" aria-live="polite"></p>
+</div>
+<div class="panel rulePanel">
+<h2>Automatic actions</h2>
+<p class="helper">Each action applies to any match at the selected threshold. Manual checks never change a post or comment.</p>
+<div class="actionFields">
+<label for="postAction">When a post matches</label><select id="postAction"></select>
+<label for="commentAction">When a comment matches</label><select id="commentAction"></select>
+</div>
+<p id="pixelCaution" class="caveat warn" role="status" hidden>Pixel checks can flag genuine photographs. Consider keeping matches visible for review.</p>
 </div>
 <div class="panel rulePanel">
 <div class="row"><h2><label for="removalComment">Removal comment</label></h2>
 <output id="noticeLength" for="removalComment"></output></div>
-<p class="helper" id="noticeHint">One public reply for removed posts and comments. Markdown is supported. Leave blank to use the default text.</p>
-<textarea id="removalComment" rows="4" maxlength="500" aria-describedby="noticeHint" autocomplete="off"></textarea>
+<p class="helper" id="noticeHint">Reddit posts this Markdown reply after a removal. Use <code>{subreddit}</code> for the community name and <code>{modmail}</code> for the appeal link. Leave blank to restore the default.</p>
+<textarea id="removalComment" rows="5" maxlength="500" aria-describedby="noticeHint" autocomplete="off"></textarea>
+<p class="caveat warn" role="status" id="noticeWarning" hidden>The reply must fit within 500 characters including the community name and modmail link. Use plain text or Markdown with no control characters.</p>
 <button class="inlineLink" id="restoreComment">Restore default text</button>
 </div>
 </div>
 <div class="panel scenario">
-<div class="row"><h2>Test a match</h2><span class="meta">Preview</span></div>
-<p class="helper">Try an eligible example or change a rule to see the outcome here.</p>
+<div class="row"><h2>Test the settings</h2><span class="meta">Preview</span></div>
+<p class="helper">See how the threshold and actions work together in r/garden.</p>
 <div class="rulePair pickers">
 <label>Content<select id="simTarget"><option value="post">Post</option><option value="comment">Comment</option></select></label>
-<label>Evidence<select id="simEvidence"></select></label>
+<label>Example<select id="simEvidence"></select></label>
 </div>
 <div class="scenarioArt" id="scenarioArt" aria-hidden="true"></div>
 <div id="scenarioResult" class="scenarioResult" aria-live="polite" aria-atomic="true">
@@ -74,11 +75,11 @@
 <h3 id="actionName"></h3>
 <p id="actionDetail"></p>
 <div id="publicReply" hidden><h3>Public reply</h3><p id="replyText"></p>
-<small>Plain text preview of the Markdown comment</small></div>
+<small>Markdown for r/garden · This preview shows the link as text.</small></div>
 </div>
-<div class="ruleGuide"><h3>How the queue works</h3>
-<p>Reddit can put the item in ModQueue while it stays visible, or hide it pending review. Neither option posts a public reply.</p>
-<p>The app saves no scan history. If enabled on Reddit, real ModQueue entries, moderation actions and public removal comments can remain on Reddit outside the app.</p></div>
+<div class="ruleGuide"><h3>What happens on Reddit</h3>
+<p>ImageBouncer tests the detector when you save installation settings. A failed test blocks saving.</p>
+<p>Both mod queue options let moderators review an item without sending a public reply. Reddit can retain these entries, moderation actions and public comments. ImageBouncer keeps no scan history.</p></div>
 </div>
 </div>
 </section>

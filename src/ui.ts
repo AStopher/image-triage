@@ -5,13 +5,14 @@ import type {Ports} from './engine.ts';
 
 export type Links={enabled:boolean;privacy:string;terms:string};
 export interface Scope extends Ports {
+  communityName?:string;
   moderator():Promise<boolean>;
   selfTest():Promise<boolean>;
 }
 export function toast(message:string):UiResponse{return {showToast:message};}
 export const disabled='Image access is off. Use the built-in test or an example in Test image rules.';
 export function about(links:Links,mode:string):UiResponse{
-  const status=mode==='auto'?'Automatic checks may send items to the ModQueue, hide them for review, or remove them and post a public comment.':
+  const status=mode==='auto'?'Automatic checks may send items to the mod queue, hide them for review, or remove them and post a public comment.':
     mode==='manual'?'Moderators can run private checks.':'Checks are off.';
   const info=status+' Images are processed in memory inside Reddit. The app keeps no scan history. Reddit retains its own moderation records and comments. A match can be wrong.';
   if(!links.enabled)return toast(info);
@@ -37,8 +38,8 @@ const options=[
   {label:'Example · signed AI composite',value:'ai_composite'},
   {label:'Example · signed AI source',value:'google_ai_parent'},
   {label:'Example · strict pixels (0.99)',value:'0.99'},
-  {label:'Example · conservative pixels (0.50)',value:'0.50'},
-  {label:'Example · wider pixels (0.14)',value:'0.14'}
+  {label:'Example · balanced pixels (0.50)',value:'0.50'},
+  {label:'Example · broad pixels (0.14)',value:'0.14'}
 ];
 export function testForm():UiResponse{
   return {showForm:{name:'test',form:{title:'Test image rules',acceptLabel:'Test privately',cancelLabel:'Cancel',
