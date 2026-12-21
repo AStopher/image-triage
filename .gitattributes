@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.wasm -text
+*.pem -text
+src/local/** -text
+src/local/decode/codecs.mjs -diff
+src/local/records/sdk.mjs -diff
+src/local/net/params.bin filter=lfs diff=lfs merge=lfs -text

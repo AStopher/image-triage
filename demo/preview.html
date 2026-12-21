@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Image Triage · Local moderator preview</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wide top">
+<div class="brand"><svg viewBox="0 0 38 38" width="36" height="36" aria-hidden="true"><rect x="0" y="0" width="38" height="38" rx="11" fill="#164e41"/><path d="M9 23v-10a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6M9 25l7-7 5 5 4-4M9 28h10" stroke="#f7f7ee" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="22.8" cy="14.3" r="2.2" fill="#efba77"/><path d="m22.5 27 2.7 2.5 5.6-6.4" stroke="#eac385" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Image Triage</div>
+<nav aria-label="Sections"><button id="inbox" aria-pressed="true" aria-controls="queue">Examples</button><button id="moderation" aria-pressed="false" aria-controls="rules">Moderation</button><button id="results" aria-pressed="false" aria-controls="metrics">Detector results</button></nav>
+<div class="local"><span></span>Offline preview</div>
+</div></header>
+<main class="wide">
+<section id="queue">
+<div class="headline"><div><p class="eyebrow">Manual check · Practice</p><h1>Explore image checks</h1>
+<p class="lede">Try fictional examples. Manual checks are read-only and the app saves no history.</p></div>
+<button id="reset" class="light">↺ &nbsp; Reset examples</button></div>
+<div class="settings"><div><label for="gate">Evidence to review</label>
+<select id="gate"><option value="signed">Signed records only</option><option value="0.99" selected>Signed + strict pixels (0.99)</option><option value="0.50">Signed + conservative pixels (0.50)</option><option value="0.14">Signed + wider pixels (0.14)</option></select></div>
+<p id="trade"></p></div>
+<div class="workspace">
+<aside><div class="row cap"><h2>Sample images</h2><span class="badge">Fictional</span></div><div id="items"></div>
+<div class="tip"><b>Practice only</b>Dismissing an example just hides it on this page. Reset the examples to see it again.</div></aside>
+<article id="inspect" aria-live="polite"></article></div>
+<p class="fine">Try the <button class="inlineLink" id="tryRules">moderation settings</button> to see what an automatic check could do. Automatic checks are off in the delivered configuration.</p>
+</section>
+<section id="rules" hidden>
+<div class="headline"><div><p class="eyebrow">Subreddit settings · Simulation</p><h1>Moderation actions</h1>
+<p class="lede">Choose what happens after an automatic match. Nothing here is saved or sent to Reddit.</p></div>
+<button class="light" id="resetRules">↺ &nbsp; Reset settings</button></div>
+<div class="ruleLayout">
+<div class="ruleControls">
+<div class="panel rulePanel">
+<div class="row"><h2>Actions by evidence</h2><span class="badge">Automatic checks</span></div>
+<p class="helper">The first matching rule wins, even if several images match. Manual checks are read-only.</p>
+<fieldset class="ruleGroup"><legend><span>1</span> Signed AI creation</legend>
+<p class="helper">A verified record declares that AI generated the image.</p>
+<div class="rulePair"><label>Posts<select id="postCreated" aria-label="Posts with signed AI creation"></select></label>
+<label>Comments<select id="commentCreated" aria-label="Comments with signed AI creation"></select></label></div>
+</fieldset>
+<fieldset class="ruleGroup"><legend><span>2</span> Other signed evidence</legend>
+<p class="helper">A watermark, an AI edit or an earlier AI source may cover only part of the work.</p>
+<div class="rulePair"><label>Posts<select id="postOther" aria-label="Posts with other signed evidence"></select></label>
+<label>Comments<select id="commentOther" aria-label="Comments with other signed evidence"></select></label></div>
+</fieldset>
+<fieldset class="ruleGroup"><legend><span>3</span> Pixel match only</legend>
+<p class="helper">A pattern passed the selected threshold. Ordinary photographs and textures can trigger false alarms.</p>
+<div class="rulePair"><label>Posts<select id="postPixel" aria-label="Posts with a pixel match only"></select></label>
+<label>Comments<select id="commentPixel" aria-label="Comments with a pixel match only"></select></label></div>
+<p id="pixelCaution" class="caveat warn" role="status" hidden>Pixel evidence alone can be wrong. Consider leaving the item visible for moderator review.</p>
+</fieldset>
+</div>
+<div class="panel rulePanel">
+<div class="row"><h2><label for="removalComment">Removal comment</label></h2>
+<output id="noticeLength" for="removalComment"></output></div>
+<p class="helper" id="noticeHint">One public reply for removed posts and comments. Markdown is supported. Leave blank to use the default text.</p>
+<textarea id="removalComment" rows="4" maxlength="500" aria-describedby="noticeHint" autocomplete="off"></textarea>
+<button class="inlineLink" id="restoreComment">Restore default text</button>
+</div>
+</div>
+<div class="panel scenario">
+<div class="row"><h2>Test a match</h2><span class="meta">Preview</span></div>
+<p class="helper">Try an eligible example or change a rule to see the outcome here.</p>
+<div class="rulePair pickers">
+<label>Content<select id="simTarget"><option value="post">Post</option><option value="comment">Comment</option></select></label>
+<label>Evidence<select id="simEvidence"></select></label>
+</div>
+<div class="scenarioArt" id="scenarioArt" aria-hidden="true"></div>
+<div id="scenarioResult" class="scenarioResult" aria-live="polite" aria-atomic="true">
+<p class="eyebrow" id="ruleUsed"></p>
+<h3 id="actionName"></h3>
+<p id="actionDetail"></p>
+<div id="publicReply" hidden><h3>Public reply</h3><p id="replyText"></p>
+<small>Plain text preview of the Markdown comment</small></div>
+</div>
+<div class="ruleGuide"><h3>How the queue works</h3>
+<p>Reddit can put the item in ModQueue while it stays visible, or hide it pending review. Neither option posts a public reply.</p>
+<p>The app saves no scan history. If enabled on Reddit, real ModQueue entries, moderation actions and public removal comments can remain on Reddit outside the app.</p></div>
+</div>
+</div>
+</section>
+<section id="metrics" hidden>
+<div class="headline"><div><p class="eyebrow">Independent evaluation</p><h1>Python and Devvit results</h1>
+<p class="lede">Pixel results on the same files, including benchmark-only formats. The port ran offline on Linux. Signed evidence is separate.</p></div></div>
+<div class="panel">
+<div class="options"><div><label for="dataset">Negative controls</label>
+<select id="dataset"></select></div><div><label for="positive">Positive reference</label>
+<select id="positive"><option value="fresh">279 Google-signed images</option><option value="prior">123 Google-confirmed files</option><option value="unique">14 confirmed originals</option></select></div></div>
+<div id="table"></div>
+<p class="fine" id="context"></p></div>
+<div class="panel sim">
+<div class="row"><div><p class="eyebrow">What if?</p><h2>For every 10,000 images</h2></div>
+<div><label for="rate">Assumed watermark prevalence <output id="pc"></output></label>
+<input id="rate" type="range" min="1" max="200" step="1" value="10"></div></div>
+<div id="totals"></div>
+<p class="fine">Illustration using the selected test rates. Actual prevalence, re-encoding and image mix on Reddit are unknown. The estimates exclude signed evidence.</p></div>
+<p class="fine">In the original baseline, 6,572 of 7,246 false alarms came from one avatar collection. Compare results with and without those images. The 123 earlier files include variants of 14 originals.</p>
+</section>
+</main>
+<dialog id="native"><form method="dialog"><div class="row"><p class="eyebrow">Native form text</p><button aria-label="Close" class="close">×</button></div>
+<h2 id="formtitle"></h2><p id="formcopy"></p><div id="formoptions"></div><button class="primary">Return to preview</button></form></dialog>
+<div id="notice" role="status" hidden></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const text=path=>readFileSync(path,'utf8');
+const version=JSON.parse(text('package.json')).version;
+const readme=text('README.md');
+assert.ok(readme.includes('**Version '+version+'**'),'Update the README release line');
+const minor=version.split('.').slice(0,2).join('.');
+assert.ok(readme.includes('### '+minor+'.'),'Add a Development history entry for this minor version');
+const model=readFileSync('src/local/net/params.bin');
+if(model.length<1024)throw Error('Model missing. Install Git LFS, then run git lfs pull.');
+assert.equal(createHash('sha256').update(model).digest('hex'),'b5d6ec8511b0ab4d99a87b2e9c1322e8266c4af770c22adb3a068e3dfa2c6c2e');
+assert.ok(text('.gitattributes').includes('src/local/net/params.bin filter=lfs'));
+console.log('Verified release documentation and model for '+version);
