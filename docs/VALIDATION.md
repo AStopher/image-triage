@@ -6,6 +6,10 @@ The image decoder, model, preprocessing, gates and credential verifier match the
 
 The settings and moderation changes passed 52 local tests, including validation with the detector enabled on every save, default removal-message upgrades, malformed configurations, community-specific modmail links and the two independent action settings. Tests exercise an invalid detector as well as the success case. The preview passed all eight action selections and 80 content and threshold combinations. The model and the earlier benchmark inputs are unchanged. These checks do not establish that a live image can be downloaded or that Reddit will accept a moderation action.
 
+### Release verification
+
+Reddit installed the private 0.4.0 build from [6f282d0](https://github.com/AStopher/image-triage/commit/6f282d03ca0456db8da911c0cc0c702e1ad9d5b3) after the test-only code was removed. The configured release bundle measured 32,955,373 bytes with the local Devvit linker. The remote self-test passed. The settings form validated and the readback confirmed automatic checks, private-community opt-in, signed records plus 0.99 and visible review for posts and comments. The installation contained only the six current settings. In the post’s moderator shield menu, **Check images** checked all four images with none unavailable, identified images 3 and 4 and previewed visible review without acting.
+
 ### Private live test on 21 December 2026
 
 An installation in Reddit’s designated private test community fetched images from both i.redd.it and preview.redd.it. The mixed gallery contained a clock photograph by Stefan van der Walt, a SpaceX rocket photograph and two images from [The Mark Does Not Travel](https://github.com/lit-ai-lab/The-Mark-Does-Not-Travel) by lit-ai-lab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All four gallery images returned HTTP 200. Both photographs were unflagged and both positive examples cleared the 0.99 pixel threshold.

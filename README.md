@@ -2,11 +2,13 @@
 
 The display name is **ImageBouncer**. The Devvit app ID and repository name remain `image-triage`.
 
-**Version 0.4.0** · Developer testing only. The source and model are public.
+**Version 0.4.0** · Installed as a private developer build in the designated test community. The source and model are public.
 
 A Devvit moderation tool for Reddit-hosted still images in posts and comments. It reads embedded Content Credentials and can look for a possible Google SynthID pattern in the pixels. A watermark can be applied during editing. Missing evidence cannot establish human authorship.
 
 The source checkout starts with image fetching off. A developer can configure the two Reddit image hosts for the designated test community using the policies below. The model runs in Devvit. There is no external image processor.
+
+On 21 December 2026 the test installation passed its remote self-test and settings validation. Automatic checks use signed records plus the strict 0.99 cutoff. Matching posts and comments stay visible in **Needs Review**. In the moderator menu, **Check images** checked all four gallery images and flagged only the two positive samples. See the [live test results](docs/VALIDATION.md).
 
 ## Set up a community
 
