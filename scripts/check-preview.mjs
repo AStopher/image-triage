@@ -13,7 +13,7 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.equal(scripts.length,1);
 assert.match(html,/connect-src 'none'/);
 assert.doesNotMatch(html,/<script\b[^>]*\bsrc=|\b(?:sessionStorage|localStorage|indexedDB)\b/i);
-assert.match(html,/<textarea\b(?=[^>]*\bid="removalComment")(?=[^>]*\bmaxlength="500")[^>]*>/);
+assert.doesNotMatch(html,/commentAction|removalComment|publicReply|replyText|Hide and list|Remove and post/);
 const script=scripts[0][1];
 const nodes=Object.create(null);
 class Element {
@@ -37,7 +37,6 @@ class Element {
   showModal(){this.open=true;}
   get innerHTML(){return this.markup;}
   set innerHTML(value){
-    assert.notEqual(this.id,'replyText','A moderator message was inserted as HTML');
     this.markup=String(value);
     if(this.id==='inspect'){
       for(const id of ['form','dismiss','again'])delete nodes[id];
@@ -69,10 +68,8 @@ get('rate').value='10';
 const document={getElementById:get,createElement:()=>new Element()};
 const click=id=>get(id).onclick();
 const change=(id,value)=>{const el=get(id);el.value=String(value);el.onchange();};
-const edit=value=>{get('removalComment').value=value;get('removalComment').oninput();};
-const codes=['review','queue','hold','remove'];
+const codes=['review','queue'];
 const targets=['post','comment'];
-const keys=targets.map(t=>t+'Action');
 const gates=['gateSigned','gateStrict','gateBalanced','gateBroad'];
 const pageMap={inbox:'queue',moderation:'rules',results:'metrics'};
 function page(tab){
@@ -85,103 +82,78 @@ function page(tab){
 function expectOutcome(code){
   assert.equal(get('scenarioResult').getAttribute('data-action'),code);
   assert.equal(get('actionName').textContent,get('postAction').list.find(o=>o.value===code).label);
-  assert.equal(get('publicReply').hidden,code!=='remove');
-  if(code!=='remove')assert.equal(get('replyText').textContent,'');
   if(code==='queue')assert.match(get('actionDetail').textContent,/stays visible.*Needs Review/);
-  if(code==='hold')assert.match(get('actionDetail').textContent,/hides the item.*only under Removed/);
-  if(code==='review')assert.match(get('actionDetail').textContent,/no action/);
+  assert.ok(get('actionDetail').textContent.trim().length);
 }
 try{
   runInNewContext(script,{document,window:{scrollTo(){}},Option,setTimeout(){return 1;},clearTimeout(){}},
     {timeout:5000,codeGeneration:{strings:false,wasm:false}});
   page('moderation');
-  const defaultMessage=get('removalComment').value;
-  assert.equal(defaultMessage,settings.removalComment.defaultValue);
-  const link='[modmail](https://www.reddit.com/message/compose?to=%2Fr%2Fgarden)';
-  const defaultReply=defaultMessage.replaceAll('{subreddit}','garden').replaceAll('{modmail}',link);
-  assert.ok(defaultReply.includes('r/garden') && defaultReply.includes(link));
-  assert.equal(get('simEvidence').list.length,10);
-  assert.deepEqual(get('gate').list.map(o=>o.value),settings.gate.options.map(o=>o.value));
-  assert.equal(get('gate').value,settings.gate.defaultValue);
-  expectOutcome('review');
-  for(const k of keys){
-    assert.equal(get(k).value,'review');
-    assert.deepEqual(get(k).list.map(o=>o.value),codes);
-    assert.deepEqual(get(k).list.map(o=>o.label),settings[k].options.map(o=>o.label));
+  for(const name of ['gate','mode','postAction']){
+    assert.deepEqual(get(name).list.map(o=>o.value),settings[name].options.map(o=>o.value));
+    assert.equal(get(name).value,settings[name].defaultValue);
   }
-  for(const k of keys){
-    for(const code of codes){
-      change(k,code);
-      assert.equal(get('simTarget').value,k.startsWith('post')?'post':'comment');
-      expectOutcome(code);
-      assert.equal(get('pixelCaution').hidden,code!=='remove'&&code!=='hold');
-      if(code==='remove')assert.equal(get('replyText').textContent,defaultReply);
-    }
-    change(k,'review');
+  assert.equal(settings.commentAction,undefined);
+  assert.equal(settings.removalComment,undefined);
+  assert.deepEqual(get('postAction').list.map(o=>o.value),codes);
+  assert.deepEqual(get('postAction').list.map(o=>o.label),settings.postAction.options.map(o=>o.label));
+  assert.equal(get('simEvidence').list.length,10);
+  expectOutcome('review');
+  assert.match(get('actionDetail').textContent,/checks are off/);
+
+  // Only automatic mode with visible review can send a matching post to moderators.
+  change('postAction','queue');
+  for(const mode of ['off','manual','auto','off']){
+    change('mode',mode);
+    expectOutcome(mode==='auto'?'queue':'review');
+    assert.equal(get('pixelCaution').hidden,mode!=='auto');
+  }
+  change('mode','auto');
+  for(const obsolete of ['remove','hold','unknown']){
+    change('postAction',obsolete);
+    expectOutcome('review');
   }
 
-  // The two actions depend only on content type once the threshold is met.
-  // Signed evidence always qualifies. Missing evidence and partial checks never do.
-  change('postAction','queue');
-  change('commentAction','hold');
+  // Signed evidence always meets the threshold. A missing image blocks the whole post.
   const pixelScores=[0.99,0.50,0.14];
-  for(const [i,radio] of gates.entries()){
-    const cutoff=get('gate').list[i].value;
-    change(radio,cutoff);
-    assert.equal(get('gate').value,cutoff);
-    assert.equal(get('pixelCaution').hidden,cutoff==='signed');
-    assert.ok(get('gateNumbers').textContent.includes(cutoff==='signed'?'No pixel check':cutoff));
-    for(const id of gates)assert.equal(get(id).checked,id===radio);
-    for(const target of targets){
-      change('simTarget',target);
-      for(const option of get('simEvidence').list){
-        change('simEvidence',option.value);
-        const index=Number(option.value);
-        const signed=index<4||index===7;
-        const hit=signed||(index>=4&&index<=6&&pixelScores[index-4]>=Number(cutoff));
-        expectOutcome(hit?(target==='post'?'queue':'hold'):'review');
+  let scenarios=0;
+  for(const code of codes){
+    change('postAction',code);
+    for(const [i,radio] of gates.entries()){
+      const cutoff=get('gate').list[i].value;
+      change(radio,cutoff);
+      assert.equal(get('gate').value,cutoff);
+      assert.equal(get('pixelCaution').hidden,cutoff==='signed'||code!=='queue');
+      assert.ok(get('gateNumbers').textContent.includes(cutoff==='signed'?'No pixel check':cutoff));
+      for(const id of gates)assert.equal(get(id).checked,id===radio);
+      for(const target of targets){
+        change('simTarget',target);
+        for(const option of get('simEvidence').list){
+          change('simEvidence',option.value);
+          const index=Number(option.value);
+          const signed=index<4||index===7;
+          const hit=signed||(index>=4&&index<=6&&pixelScores[index-4]>=Number(cutoff));
+          expectOutcome(hit&&target==='post'?code:'review');
+          if(target==='comment')assert.match(get('actionDetail').textContent,/manual only/);
+          if(target==='comment'||code==='review')assert.match(get('ruleUsed').textContent,/No automatic check/);
+          else if(index===9)assert.match(get('actionDetail').textContent,/incomplete/);
+          else if(!hit)assert.match(get('actionDetail').textContent,/No evidence/);
+          scenarios++;
+        }
       }
     }
   }
-  change('simEvidence','0');
-  change('postAction','remove');
-  const markup='<img src=x onerror=alert(1)> & **Markdown**'+String.fromCharCode(10)+'Use modmail.';
-  edit(markup);
-  expectOutcome('remove');
-  assert.equal(get('replyText').textContent,markup);
-  assert.equal(get('replyText').innerHTML,'');
-  assert.ok(!Object.values(nodes).some(node=>node.innerHTML.includes(markup)));
-  edit('  ');
-  assert.equal(get('replyText').textContent,defaultReply);
-  edit('x'.repeat(500));
-  expectOutcome('remove');
-  assert.equal(get('replyText').textContent.length,500);
-  assert.equal(get('noticeLength').textContent,'500 / 500');
-  // An overlong value can only be injected programmatically past maxlength.
-  edit('x'.repeat(501));
-  expectOutcome('review');
-  assert.equal(get('noticeWarning').hidden,false);
-  edit('x'.repeat(469)+'{modmail}');
-  expectOutcome('review');
-  assert.equal(get('removalComment').getAttribute('aria-invalid'),'true');
-  edit('Contact r/{subreddit} via {modmail}.');
-  expectOutcome('remove');
-  assert.equal(get('replyText').textContent,'Contact r/garden via '+link+'.');
-  assert.equal(get('noticeWarning').hidden,true);
-  click('restoreComment');
-  expectOutcome('remove');
-  assert.equal(get('replyText').textContent,defaultReply);
-  edit('A different message');
+  assert.equal(scenarios,160);
   click('resetRules');
-  for(const key of keys)assert.equal(get(key).value,'review');
-  assert.equal(get('removalComment').value,defaultMessage);
+  assert.equal(get('mode').value,'off');
+  assert.equal(get('postAction').value,'review');
   assert.equal(get('simTarget').value,'post');
   assert.equal(get('simEvidence').value,'0');
   assert.equal(get('pixelCaution').hidden,true);
   expectOutcome('review');
   assert.equal(get('gate').value,'0.99');
   assert.equal(get('gateStrict').checked,true);
-  console.log('Passed 8 action selections, 80 threshold and content scenarios, reply safety, length and reset.');
+  console.log('Passed 160 pilot scenarios, manual-only comments, shutdown, obsolete actions and reset.');
 
   page('inbox');
   assert.equal(get('items').list.length,4);

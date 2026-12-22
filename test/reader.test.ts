@@ -17,25 +17,24 @@ function api() {
   };
   return {client,sub,post,comment};
 }
-test('An approved comment event uses only comment attachments and rejects cross-installation data',()=>{
-  const data = {post:{id:'t3_b',subredditId:'t5_a',mediaUrls:['https://i.redd.it/parent.jpg']},
-    comment:{id:'t1_c',subredditId:'t5_a',body:'![img](testmedia)',hasMedia:true,mediaUrls:[testUrl]}};
-  assert.deepEqual(instruction('comment-create',data,'t5_a'),
-    {id:'t1_c',action:'create',hints:{body:'![img](testmedia)',attachments:[testUrl],hasMedia:true}});
-  assert.equal(instruction('comment-create',data,'t5_other'),undefined);
-  assert.equal(instruction('comment-submit',data,'t5_a'),undefined);
-  assert.equal(instruction('post-create',{post:{id:'t1_c',url:testUrl}},'t5_a'),undefined);
-  assert.deepEqual(instruction('post-create',{post:{id:'b',subredditId:'a',url:testUrl}},'t5_a'),
-    {id:'t3_b',action:'create',hints:{body:'',attachments:[],hasMedia:true}});
+test('Only new and edited image posts in this community can start scans',()=>{
+  const data={post:{id:'b',subredditId:'a',url:testUrl}};
+  for(const path of ['post-create','post-update']){
+    assert.deepEqual(instruction(path,data,'t5_a'),{id:'t3_b',hints:{body:'',attachments:[],hasMedia:true}});
+    assert.equal(instruction(path,data,'t5_other'),undefined);
+    assert.equal(instruction(path,{...data,comment:{id:'t1_c'}},'t5_a'),undefined);
+    assert.equal(instruction(path,{post:{id:'t1_c',url:testUrl}},'t5_a'),undefined);
+    assert.equal(instruction(path,{post:{id:'b',selftext:'Plain text'}},'t5_a'),undefined);
+  }
 });
-test('No jobs for normal conversation. Removal of an attachment and delete events purge records.',()=>{
-  const text = {comment:{id:'t1_c',body:'Plain text'}};
-  assert.equal(instruction('comment-create',text,'t5_a'),undefined);
-  assert.deepEqual(instruction('comment-update',text,'t5_a'),{id:'t1_c',action:'purge'});
-  assert.deepEqual(instruction('comment-delete',{commentId:'t1_c'},'t5_a'),{id:'t1_c',action:'purge'});
-  assert.deepEqual(instruction('post-delete',{postId:'b'},'t5_a'),{id:'t3_b',action:'purge'});
-  assert.deepEqual(instruction('post-nsfw',{post:{id:'t3_b'},isNsfw:true},'t5_a'),{id:'t3_b',action:'purge'});
-  assert.deepEqual(instruction('post-create',{post:{id:'t3_b',nsfw:true,url:testUrl}},'t5_a'),{id:'t3_b',action:'purge'});
+test('Comment, delete, mature and promoted events do not start automatic checks',()=>{
+  const data={post:{id:'t3_b',url:testUrl}};
+  for(const path of ['comment-create','comment-update','comment-delete','post-delete','post-nsfw']){
+    assert.equal(instruction(path,data,'t5_a'),undefined);
+  }
+  for(const change of [{deleted:true},{spam:true},{isPromoted:true},{nsfw:true},{crosspostParentId:'t3_p'}]){
+    assert.equal(instruction('post-update',{post:{...data.post,...change}},'t5_a'),undefined);
+  }
 });
 test('Only current eligible galleries and visible comments pass',async()=>{
   const {client,post,sub,comment}=api();

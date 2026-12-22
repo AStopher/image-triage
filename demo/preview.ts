@@ -1,5 +1,5 @@
 import {evidence, labels, type Finding, type Gate, type Evidence, type Summary} from '../src/core.ts';
-import {chooseAction, DEFAULT_NOTICE, renderNotice, ACTION_LABELS, readRules, RULE_KEYS, type ActionCode, type Rules} from '../src/actions.ts';
+import {chooseAction, ACTION_LABELS, readRules} from '../src/actions.ts';
 import {showStatus} from '../src/ui.ts';
 
 const byId = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -167,46 +167,34 @@ const scenarios:Scenario[]=[
   {name:'No evidence',art:3,finding:{schema:1,pixel:null,records:[],recordStatus:'absent'}},
   {name:'Incomplete check',art:1,finding:cases[1]!.result,skipped:cases[1]!.skipped}
 ];
-const codes:ActionCode[]=['review','queue','hold','remove'];
-const textBox=byId<HTMLTextAreaElement>('removalComment');
+const mode=select('mode');
+const postAction=select('postAction');
 const sampleTarget=select('simTarget');
 const sampleSignal=select('simEvidence');
-const community='garden';
-const consequences:Record<ActionCode,string>={
-  review:'The app takes no action. The item stays visible and the result is discarded.',
-  queue:'The item stays visible and appears in Needs Review. No reply is posted.',
-  hold:'Reddit hides the item and currently lists it only under Removed. No reply is posted.',
-  remove:'After removing the item, ImageBouncer posts the public reply below.'
-};
 function simulate() {
   const scenario=scenarios[Number(sampleSignal.value)] ?? scenarios[0]!;
   const isComment=sampleTarget.value==='comment';
   const g=gate();
-  const rules:Rules=readRules({
-    postAction:select('postAction').value,commentAction:select('commentAction').value,
-    removalComment:textBox.value
-  },community);
-  const reasons=evidence(scenario.finding,g);
+  const rules=readRules({postAction:postAction.value});
+  const enabled=mode.value==='auto'&&rules.postAction==='queue';
+  const checking=enabled&&!isComment;
+  const reasons=checking?evidence(scenario.finding,g):[];
   const eligible=reasons.length>0&&!scenario.skipped;
-  const code=eligible?chooseAction(isComment?'t1_example':'t3_example',[{image:1,reasons}],rules):'review';
-  const risk=(a:ActionCode)=>a==='hold'||a==='remove';
-  byId('pixelCaution').hidden=g==='signed'||(!risk(rules.postAction)&&!risk(rules.commentAction));
-  const reply=renderNotice(textBox.value,community);
-  byId('noticeWarning').hidden=reply!==undefined;
-  textBox.setAttribute('aria-invalid',String(reply===undefined));
-  byId('noticeLength').textContent=reply===undefined?'Check reply':reply.length+' / 500';
+  const code=eligible?chooseAction('t3_example',[{image:1,reasons}],rules):'review';
+  byId('pixelCaution').hidden=!enabled||g==='signed';
   byId('scenarioArt').innerHTML=art(scenario.art);
-  const signal=scenario.skipped?'Check incomplete':!eligible?'No match':reasons.includes('possible_synthid')?
+  const signal=!checking?'No automatic check':scenario.skipped?'Check incomplete':!eligible?'No match':reasons.includes('possible_synthid')?
     (reasons.length>1?'Signed + pixels':'Pixel match'):'Signed record';
   byId('ruleUsed').textContent=(isComment?'Comment':'Post')+' · '+signal;
   byId('scenarioResult').setAttribute('data-action',code);
   byId('actionName').textContent=ACTION_LABELS[code];
-  const invalidReply=reply===undefined&&select(isComment?'commentAction':'postAction').value==='remove';
-  byId('actionDetail').textContent=scenario.skipped?'One image was unavailable. ImageBouncer takes no action when a check is incomplete.':
-    !eligible?'No evidence qualified at this threshold. ImageBouncer takes no action.':
-    invalidReply?'Edit the removal comment before continuing. The app takes no action.':consequences[code];
-  byId('publicReply').hidden=code!=='remove';
-  byId('replyText').textContent=code==='remove'?rules.removalComment:'';
+  byId('actionDetail').textContent=mode.value==='off'?'Image checks are off. Both manual and automatic checks are disabled.':
+    isComment?'Comments are manual only. A moderator can use Check images for a private result.':
+    mode.value==='manual'?'Only moderators can request a check. The private result leaves the post unchanged.':
+    !enabled?'Automatic post checks are skipped until you select Keep visible and send to Needs Review.':
+    scenario.skipped?'One image was unavailable. The app skips the entire post when a check is incomplete.':
+    !eligible?'No evidence qualified at this threshold. The post stays visible.':
+    'The post stays visible and appears in Needs Review. A moderator can check the evidence before deciding what to do.';
 }
 function setThreshold(value:Gate) {
   select('gate').value=value;
@@ -216,18 +204,13 @@ function setThreshold(value:Gate) {
   simulate();
 }
 function restoreRules(){
-  for(const key of RULE_KEYS)select(key).value='review';
-  sampleTarget.value='post';sampleSignal.value='0';textBox.value=DEFAULT_NOTICE;
+  mode.value='off';postAction.value='review';
+  sampleTarget.value='post';sampleSignal.value='0';
   setThreshold('0.99');
 }
-for(const key of RULE_KEYS){
-  const picker=select(key);
-  for(const code of codes)picker.add(new Option(ACTION_LABELS[code],code));
-  picker.onchange=()=>{
-    sampleTarget.value=key==='commentAction'?'comment':'post';
-    simulate();
-  };
-}
+for(const [code,label] of Object.entries(ACTION_LABELS))postAction.add(new Option(label,code));
+mode.onchange=simulate;
+postAction.onchange=simulate;
 select('gate').onchange=()=>setThreshold(gate());
 for(const value of Object.keys(thresholdInputs) as Gate[]){
   byId<HTMLInputElement>(thresholdInputs[value]).onchange=()=>setThreshold(value);
@@ -235,8 +218,6 @@ for(const value of Object.keys(thresholdInputs) as Gate[]){
 scenarios.forEach((s,i)=>sampleSignal.add(new Option(s.name,String(i))));
 sampleTarget.onchange=simulate;
 sampleSignal.onchange=simulate;
-textBox.oninput=simulate;
-button('restoreComment').onclick=()=>{textBox.value=DEFAULT_NOTICE;simulate();};
 button('moderation').onclick=()=>segment('moderation');
 button('tryRules').onclick=()=>{
   const sample=cases[active];
@@ -246,6 +227,7 @@ button('tryRules').onclick=()=>{
     simulate();
   }
   segment('moderation');
+  mode.focus({preventScroll:true});
 };
 button('resetRules').onclick=()=>{restoreRules();notify('Settings restored. All automatic actions are off in this preview.');};
 restoreRules();

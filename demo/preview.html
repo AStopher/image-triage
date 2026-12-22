@@ -28,11 +28,26 @@
 <p class="fine">Try the <button class="inlineLink" id="tryRules">moderation settings</button> to see what an automatic check could do. Reddit runs a detector test each time you save installation settings.</p>
 </section>
 <section id="rules" hidden>
-<div class="headline"><div><p class="eyebrow">Subreddit settings · Simulation</p><h1>Moderation actions</h1>
-<p class="lede">Try the settings for a fictional community. This preview never saves changes or contacts Reddit.</p></div>
+<div class="headline"><div><p class="eyebrow">Subreddit settings · Supervised pilot</p><h1>Moderation settings</h1>
+<p class="lede">Try the pilot in a fictional community. This preview never saves changes or contacts Reddit.</p></div>
 <button class="light" id="resetRules">↺ &nbsp; Reset settings</button></div>
 <div class="ruleLayout">
 <div class="ruleControls">
+<div class="panel rulePanel">
+<h2>Post review</h2>
+<p class="helper" id="modeGuide">Choose <strong>Automatic</strong> and <strong>Keep visible and send to Needs Review</strong> to flag new and edited posts for moderators. Comments can only be checked manually.</p>
+<div class="actionFields">
+<label for="mode">Image checks</label>
+<select id="mode" aria-describedby="modeGuide">
+<option value="off">Off</option>
+<option value="manual">Manual checks only</option>
+<option value="auto">Automatic post checks</option>
+</select>
+<label for="postAction">When a post matches</label>
+<select id="postAction" aria-describedby="modeGuide"></select>
+</div>
+<p id="pixelCaution" class="caveat warn" role="status" hidden>Pixel checks can flag genuine photographs. Review the image and its context before deciding what to do.</p>
+</div>
 <div class="panel rulePanel">
 <h2 id="thresholdTitle">Evidence threshold</h2>
 <p class="helper" id="gateGuide">Every option checks signed records for AI use. The numbers set the minimum pixel score. They do not measure certainty.</p>
@@ -44,27 +59,10 @@
 </fieldset>
 <p class="helper" id="gateNumbers" aria-live="polite"></p>
 </div>
-<div class="panel rulePanel">
-<h2>Automatic actions</h2>
-<p class="helper">Each action applies to any match at the selected threshold. Manual checks never change a post or comment.</p>
-<div class="actionFields">
-<label for="postAction">When a post matches</label><select id="postAction"></select>
-<label for="commentAction">When a comment matches</label><select id="commentAction"></select>
-</div>
-<p id="pixelCaution" class="caveat warn" role="status" hidden>Pixel checks can flag genuine photographs. Consider keeping matches visible for review.</p>
-</div>
-<div class="panel rulePanel">
-<div class="row"><h2><label for="removalComment">Removal comment</label></h2>
-<output id="noticeLength" for="removalComment"></output></div>
-<p class="helper" id="noticeHint">Only <strong>Remove and post a public comment</strong> uses this Markdown reply. Use <code>{subreddit}</code> for the community name and <code>{modmail}</code> for the appeal link. Leave blank to restore the default.</p>
-<textarea id="removalComment" rows="5" maxlength="500" aria-describedby="noticeHint" autocomplete="off"></textarea>
-<p class="caveat warn" role="status" id="noticeWarning" hidden>The reply must fit within 500 characters including the community name and modmail link. Use plain text or Markdown with no control characters.</p>
-<button class="inlineLink" id="restoreComment">Restore default text</button>
-</div>
 </div>
 <div class="panel scenario">
 <div class="row"><h2>Test the settings</h2><span class="meta">Preview</span></div>
-<p class="helper">See how the threshold and actions work together in r/garden.</p>
+<p class="helper">See what would happen automatically if a member shared this image.</p>
 <div class="rulePair pickers">
 <label>Content<select id="simTarget"><option value="post">Post</option><option value="comment">Comment</option></select></label>
 <label>Example<select id="simEvidence"></select></label>
@@ -74,12 +72,11 @@
 <p class="eyebrow" id="ruleUsed"></p>
 <h3 id="actionName"></h3>
 <p id="actionDetail"></p>
-<div id="publicReply" hidden><h3>Public reply</h3><p id="replyText"></p>
-<small>Markdown for r/garden · This preview shows the link as text.</small></div>
 </div>
 <div class="ruleGuide"><h3>What happens on Reddit</h3>
-<p>ImageBouncer tests the detector when you save installation settings. A failed test blocks saving.</p>
-<p>Neither filter posts a public reply. In the mod queue, visible matches appear in <strong>Needs Review</strong>. Reddit currently lists hidden matches only under <strong>Removed</strong>. Reddit can retain these entries, moderation actions and public comments. ImageBouncer keeps no scan history.</p></div>
+<p>The pilot never hides or removes content and never posts a public reply. Moderators decide what to do. Reddit may retain mod queue entries. ImageBouncer keeps no scan history.</p>
+<h3>How to stop checks</h3>
+<p>Set <strong>Image checks</strong> to <strong>Off</strong> and save the installation settings. The detector test runs on each save. You can still turn checks off if it fails.</p></div>
 </div>
 </div>
 </section>

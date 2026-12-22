@@ -1,5 +1,5 @@
-import {evidence,extract,imageUrl,mediaId,type Finding,type ItemId,type Policy,type Source,type Summary} from './core.ts';
-import {act,chooseAction,corroborated,type ModerationApi,type Outcome,type Rules} from './actions.ts';
+import {evidence,extract,imageUrl,type Finding,type ItemId,type Policy,type Source,type Summary} from './core.ts';
+import {act,chooseAction,corroborated,pilotPost,type ModerationApi,type Outcome,type Rules} from './actions.ts';
 
 export type Current={source:Source;permalink:string;authorId?:string;actionable?:boolean};
 export type Hints={body:string;attachments:string[];hasMedia:boolean};
@@ -14,35 +14,17 @@ export interface Ports {
   moderation:ModerationApi;
 }
 
-// Native comments have two representations. Events use ![img](mediaId) and
-// a media URL. Reddit's item read can instead return a signed preview URL on
-// its own line, optionally with a caption. Reconcile only that exact line.
-function commentMedia(id:ItemId,item:Current|undefined,hints?:Hints):Current|undefined {
-  if(!item || !id.startsWith('t1_') || !item.source.body || item.source.body===hints?.body)return item;
-  const lines=item.source.body.split('\n');
-  const event=hints?.body.split('\n');
-  if(event && lines.length!==event.length)return;
-  const ids=new Set(hints?.attachments.map(imageUrl).filter((s):s is string=>!!s).map(mediaId));
-  let converted=false;
-  for(let i=0;i<lines.length;i++){
-    const line=lines[i]!;
-    if(line===event?.[i])continue;
+// A manual Reddit comment read can contain a signed preview URL on its own
+// line, optionally with a caption. Never treat arbitrary prose as an image.
+function commentMedia(id:ItemId,item:Current|undefined):Current|undefined {
+  if(!item || !id.startsWith('t1_') || !item.source.body)return item;
+  const lines=item.source.body.split('\n').map(line=>{
     const caption=/^\[([^\]\n]{1,180})\]\(([^()\s]+)\)$/.exec(line);
     const preview=imageUrl(caption?.[2]??line);
-    if(!preview || !preview.startsWith('https://preview.redd.it/') || !new URL(preview).searchParams.get('s')){
-      if(event)return;
-      continue;
-    }
-    if(event){
-      const token=/^!\[img\]\(([a-zA-Z0-9_-]{2,80})(?: "([^"\n]{0,180})")?\)[ \t]*$/.exec(event[i]!);
-      if(!token || token[1]!==mediaId(preview) || !ids.has(token[1]) || (token[2]??'')!==(caption?.[1]??''))return;
-      lines[i]=event[i]!;
-    }else{
-      lines[i]='![img]('+preview+')';
-    }
-    converted=true;
-  }
-  return converted?{...item,source:{...item.source,body:lines.join('\n')}}:item;
+    if(!preview?.startsWith('https://preview.redd.it/') || !new URL(preview).searchParams.get('s'))return line;
+    return '![img]('+preview+')';
+  });
+  return {...item,source:{...item.source,body:lines.join('\n')}};
 }
 
 function images(c:Current,hints?:Hints) {
@@ -85,22 +67,22 @@ export async function manual(p:Ports,id:ItemId) {
   const item=commentMedia(id,await p.current(id,cfg.includePrivate));
   if(!item)return;
   const {s,error}=await inspect(p,id,item,cfg,start);
-  return {s,notice:cfg.rules.removalComment,choice:!s.skipped && !error && item.actionable ? chooseAction(id,s.matches,cfg.rules) : 'review' as const};
+  return {s,choice:cfg.mode==='auto' && !s.skipped && !error && item.actionable ? chooseAction(id,s.matches,cfg.rules) : 'review' as const};
 }
 
 // This guard exists only for concurrent invocations inside this particular worker.
 // It is always released on return. Other workers rely on fresh moderation state.
 const running=new Set<string>();
 export async function automatic(p:Ports,id:ItemId,hints:Hints):Promise<Outcome>{
+  if(!pilotPost(id))return 'none';
   const key=p.sub+'/'+id;
   if(running.has(key))return 'none';
   running.add(key);
   const start=p.now();
   try{
     const cfg=await p.config();
-    const rule=id.startsWith('t1_')?'commentAction':'postAction';
-    if(cfg.mode!=='auto'||cfg.rules[rule]==='review')return 'none';
-    const current=commentMedia(id,await p.current(id,cfg.includePrivate),hints);
+    if(cfg.mode!=='auto'||cfg.rules.postAction!=='queue')return 'none';
+    const current=await p.current(id,cfg.includePrivate);
     if(!current?.actionable || !current.authorId || !matchesEvent(current,hints))return 'protected';
     const self=await p.appId();
     if(!self || current.authorId===self)return 'protected';
@@ -109,13 +91,13 @@ export async function automatic(p:Ports,id:ItemId,hints:Hints):Promise<Outcome>{
     if(error || s.skipped || !corroborated(current.source,urls,s.matches))return 'incomplete';
     const desired=chooseAction(id,s.matches,cfg.rules);
     if(desired==='review')return 'none';
-    // Read settings and the target again, without a cached installation policy.
+    const now=await p.current(id,cfg.includePrivate);
+    if(!now?.actionable || !sameInput(current,now,hints)||!corroborated(now.source,urls,s.matches))return 'changed';
+    // Check for shutdown last, after the final Reddit content read.
     const fresh=await p.config();
     if(fresh.mode!=='auto'||JSON.stringify(cfg)!==JSON.stringify(fresh))return 'changed';
-    const now=commentMedia(id,await p.current(id,fresh.includePrivate),hints);
-    if(!now?.actionable || !sameInput(current,now,hints)||!corroborated(now.source,urls,s.matches))return 'changed';
     if(p.now()-start>22000)return 'incomplete';
-    return await act(p.moderation,id,desired,cfg.rules.removalComment);
+    return await act(p.moderation,id,desired);
   }catch{return 'unavailable';}
   finally{running.delete(key);}
 }

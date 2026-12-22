@@ -21,9 +21,7 @@
     "onAppInstall": "/internal/lifecycle/install",
     "onAppUpgrade": "/internal/lifecycle/upgrade",
     "onPostCreate": "/internal/event/post-create",
-    "onPostUpdate": "/internal/event/post-update",
-    "onCommentCreate": "/internal/event/comment-create",
-    "onCommentUpdate": "/internal/event/comment-update"
+    "onPostUpdate": "/internal/event/post-update"
   },
   "menu": {
     "items": [
@@ -62,7 +60,7 @@
       "mode": {
         "type": "select",
         "label": "Image checks",
-        "helpText": "Manual checks show a private result. Automatic checks apply the post and comment actions below. Saving runs a detector test on a generated image.",
+        "helpText": "Manual checks are private. Automatic checks can send matching posts to Needs Review and keep them visible. Comments are manual only. Saving tests the detector. You can always choose Off if that test fails.",
         "options": [
           {
             "label": "Off",
@@ -73,7 +71,7 @@
             "value": "manual"
           },
           {
-            "label": "Automatic · check new and edited posts and comments",
+            "label": "Automatic · check new and edited posts",
             "value": "auto"
           }
         ],
@@ -113,7 +111,7 @@
       "postAction": {
         "type": "select",
         "label": "When a post matches",
-        "helpText": "If any image matches, this action applies to the whole post. Reddit currently lists hidden posts only under Removed in the mod queue. Automated checks can make mistakes.",
+        "helpText": "In Automatic mode, choose Keep visible to flag matching posts for moderators. No automatic action skips scanning. ImageBouncer never hides or removes content or posts replies.",
         "options": [
           {
             "label": "No automatic action",
@@ -122,48 +120,9 @@
           {
             "label": "Keep visible and send to Needs Review",
             "value": "queue"
-          },
-          {
-            "label": "Hide and list under Removed",
-            "value": "hold"
-          },
-          {
-            "label": "Remove and post a public comment",
-            "value": "remove"
           }
         ],
         "defaultValue": "review"
-      },
-      "commentAction": {
-        "type": "select",
-        "label": "When a comment matches",
-        "helpText": "If any image matches, this action applies to the whole comment. Reddit currently lists hidden comments only under Removed in the mod queue. Automated checks can make mistakes.",
-        "options": [
-          {
-            "label": "No automatic action",
-            "value": "review"
-          },
-          {
-            "label": "Keep visible and send to Needs Review",
-            "value": "queue"
-          },
-          {
-            "label": "Hide and list under Removed",
-            "value": "hold"
-          },
-          {
-            "label": "Remove and post a public comment",
-            "value": "remove"
-          }
-        ],
-        "defaultValue": "review"
-      },
-      "removalComment": {
-        "type": "paragraph",
-        "label": "Public removal comment",
-        "helpText": "Only “Remove and post a public comment” uses this reply. Use {subreddit} for the community name and {modmail} for a link to its moderators. Limit the final Markdown to 500 characters. Leave blank for the default.",
-        "defaultValue": "This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators of r/{subreddit} by {modmail} to request a review.",
-        "validationEndpoint": "/internal/settings/notice"
       }
     }
   }

@@ -9,7 +9,7 @@ export const no:Finding={schema:1,pixel:null,records:[],recordStatus:'absent'};
 export const hit:Finding={...no,pixel:'0.99'};
 export const signed:Finding={schema:1,pixel:'0.14',records:['google_synthid','ai_created'],recordStatus:'trusted'};
 export function fake(enabled=true){
-  const cfg:Config={mode:'auto',gate:'0.99',includePrivate:false,rules:readRules({},'garden')};
+  const cfg:Config={mode:'auto',gate:'0.99',includePrivate:false,rules:readRules()};
   const post:Current={source:{url:testUrl},permalink:'/r/garden/comments/abc/test/',actionable:true,authorId:'t2_member'};
   const comment:Current={source:{body:'![img](testmedia)'},permalink:'/r/garden/comments/abc/test/xyz/',actionable:true,authorId:'t2_member'};
   const log:unknown[][]=[];
@@ -19,9 +19,7 @@ export function fake(enabled=true){
     appId:async()=>'t2_app',current:async(id:ItemId)=>structuredClone(id==='t1_xyz'?comment:post),
     check:async url=>{requested.push(url);return signed;},selfTest:async()=>true,
     moderation:{
-      filter:async(id,o)=>{log.push(['filter',id,o]);},
-      remove:async(id,spam)=>{log.push(['remove',id,spam]);},
-      submitComment:async o=>{log.push(['reply',o]);}
+      filter:async(id,o)=>{log.push(['filter',id,o]);}
     }
   };
   const router=createRouter(()=>scope,{enabled,privacy:'https://operator.sample.dev/p',terms:'https://operator.sample.dev/t'});

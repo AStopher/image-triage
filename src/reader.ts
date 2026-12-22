@@ -55,32 +55,26 @@ export function itemLink(path: string, name: string, id: ItemId): string | undef
 type EventItem = {
   id?: string; subredditId?: string; deleted?: boolean; spam?: boolean; nsfw?: boolean; isPromoted?: boolean;
   crosspostParentId?: string; mediaUrls?: string[]; hasMedia?: boolean; isGallery?: boolean; isImage?: boolean;
-  galleryImages?: string[]; body?: string; selftext?: string; url?: string;
+  galleryImages?: string[]; selftext?: string; url?: string;
 };
 export type Event = {
-  post?: EventItem; comment?: EventItem; commentId?: string; postId?: string; isNsfw?: boolean;
+  post?: EventItem; comment?: unknown; isNsfw?: boolean;
   subreddit?: { id?: string; nsfw?: boolean; quarantined?: boolean; spam?: boolean };
 };
-type Instruction = {id: ItemId; action:'purge'} | {id: ItemId; action:'edit' | 'create'; hints: Hints};
 function normalize(s: unknown, prefix: string) {
   return typeof s === 'string' && /^[a-z0-9]{1,18}$/.test(s) ? prefix + s : s;
 }
-export function instruction(path: string, e: Event, sub: string): Instruction | undefined {
-  if (!/^(?:post-(?:create|update|delete|nsfw)|comment-(?:create|update|delete))$/.test(path)) return;
-  const comment = path.startsWith('comment-');
-  const target = comment ? e.comment : e.post;
-  const deleted = path.endsWith('delete');
-  const id = normalize(deleted ? (comment ? e.commentId : e.postId) : target?.id, comment ? 't1_' : 't3_');
-  if (!isItem(id) || isComment(id) !== comment ||
-      [e.subreddit?.id, target?.subredditId, e.post?.subredditId].some(s => s && normalize(s, 't5_') !== sub)) return;
-  if (deleted || path === 'post-nsfw' || e.isNsfw || e.subreddit?.nsfw || e.subreddit?.spam || e.subreddit?.quarantined ||
-      target?.deleted || target?.spam || e.post?.nsfw || e.post?.deleted || e.post?.spam ||
-      e.post?.isPromoted || e.post?.crosspostParentId) return {id, action:'purge'};
-  if (!target) return;
-  const body = (comment ? target.body : target.selftext) ?? '';
-  const attachments = [...(target.mediaUrls ?? []), ...(target.galleryImages ?? [])];
-  const hasMedia = !!(target.hasMedia || target.isGallery || target.isImage || attachments.length || imageUrl(target.url));
-  const edit = path.endsWith('update');
-  if (!hasMedia && !body.includes('![')) return edit ? {id, action:'purge'} : undefined;
-  return {id, action:edit ? 'edit' : 'create', hints:{body,attachments,hasMedia}};
+export function instruction(path: string, e: Event, sub: string): {id:`t3_${string}`; hints: Hints}|undefined {
+  if ((path!=='post-create' && path!=='post-update') || e.comment || !e.post) return;
+  const target=e.post;
+  const id=normalize(target.id,'t3_');
+  if (!isItem(id) || isComment(id) ||
+      [e.subreddit?.id,target.subredditId].some(s=>s && normalize(s,'t5_')!==sub))return;
+  if(e.isNsfw || e.subreddit?.nsfw || e.subreddit?.spam || e.subreddit?.quarantined ||
+     target.deleted || target.spam || target.nsfw || target.isPromoted || target.crosspostParentId)return;
+  const body=target.selftext??'';
+  const attachments=[...(target.mediaUrls??[]),...(target.galleryImages??[])];
+  const hasMedia=!!(target.hasMedia || target.isGallery || target.isImage || attachments.length || imageUrl(target.url));
+  if(!hasMedia&&!body.includes('!['))return;
+  return {id,hints:{body,attachments,hasMedia}};
 }

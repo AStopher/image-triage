@@ -2,6 +2,12 @@
 
 The image decoder, model, preprocessing, gates and credential verifier match the previously benchmarked source byte for byte. The full study below describes the 0.2 engine. The application layer has changed since that study. Its former queue and retention settings do not apply to this version.
 
+## Version 0.5.0
+
+The supervised pilot limits automatic checks to new or edited posts. The only automatic write is a native filter with `keep: true` and no public reason. Comment checks are manual. The detector and earlier offline study are unchanged.
+
+All 55 local tests passed. They exercise explicit shutdown during a scan, failing and stalled detector tests, private manual checks, stale action values, duplicate events and incomplete galleries. The preview exercises 160 automatic combinations of content type, example, threshold and post action, plus Off and Manual. These checks use simulated requests and cannot establish delivery or accuracy in a live community. The earlier private trials below measured queue behaviour independently of the image detector. No full-scale traffic test has been performed.
+
 ## Version 0.4.1
 
 The private developer build from [27f33c9](https://github.com/AStopher/image-triage/commit/27f33c97a7ff1395f70fc1a625a5df01046ae853) passed the installation self-test and settings validation on 22 December 2026. The live form matched both action lists and all three updated help texts. A comparison of all six saved settings before and after the upgrade found no differences.

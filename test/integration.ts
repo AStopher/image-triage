@@ -7,7 +7,7 @@ import {selfTest} from '../src/self-test.ts';
 export async function replay(inspect:Inspector,bytes:Uint8Array,type:string,comment:boolean,gate:Gate='0.99'){
   const {scope,post,comment:reply,cfg,call,log}=fake();
   cfg.gate=gate;
-  cfg.rules.postAction=cfg.rules.commentAction='remove';
+  cfg.rules.postAction='queue';
   const url='https://i.redd.it/testmedia.'+type.split('/')[1];
   post.source={url};reply.source={body:'![img]('+url+')'};
   const seen:Finding[]=[];
