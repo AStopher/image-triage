@@ -4,6 +4,10 @@ The image decoder, model, preprocessing, gates and credential verifier match the
 
 ## Version 0.5.0
 
+On 22 December 2026 the [0.5.0 release](https://github.com/AStopher/image-triage/commit/8609b789cef08e3e9a81155b195f42ed1d66a6f3) was submitted for unlisted review. The Developer Portal showed a pending request for that version and both production policy links. No live community was enrolled. The clean release checkout passed the same checks with both Reddit media hosts enabled. The locally linked production build measured 32,947,604 bytes.
+
+In the private test community, upgrading from 0.4.1 passed the remote detector self-test. The form matched all four pilot settings. Reddit validated Off, Manual and Automatic without changing saved values. The existing automatic mode, strict 0.99 threshold and visible post action carried over. Reddit retained the two obsolete fields in the old installation’s settings. The pilot ignores both. Failure and stall handling were tested locally with simulated detectors.
+
 The supervised pilot limits automatic checks to new or edited posts. The only automatic write is a native filter with `keep: true` and no public reason. Comment checks are manual. The detector and earlier offline study are unchanged.
 
 All 55 local tests passed. They exercise explicit shutdown during a scan, failing and stalled detector tests, private manual checks, stale action values, duplicate events and incomplete galleries. The preview exercises 160 automatic combinations of content type, example, threshold and post action, plus Off and Manual. These checks use simulated requests and cannot establish delivery or accuracy in a live community. The earlier private trials below measured queue behaviour independently of the image detector. No full-scale traffic test has been performed.

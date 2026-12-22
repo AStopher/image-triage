@@ -52,7 +52,7 @@ Open the generated **preview.html** locally to try fictional examples. For relea
 
 ### 0.5.0 · 2026-12-22
 
-This release restricts automatic moderation to visible post review and lets moderators save Off when the detector fails. It adds production policies and updates the private rule preview and offline simulator. The model and thresholds are unchanged. All 55 local tests and 160 automatic preview scenarios passed, covering emergency shutdown, legacy settings, duplicate events and manual-only comments. The pilot still needs evaluation under typical community traffic.
+This release restricts automatic moderation to visible post review and lets moderators save Off when the detector fails. It adds production policies and updates the private rule preview and offline simulator. The model and thresholds are unchanged. All 55 local tests and 160 automatic preview scenarios passed, covering emergency shutdown, legacy settings, duplicate events and manual-only comments. On 22 December 2026 this version was submitted to Reddit for unlisted review. The installation self-test and settings validation passed in the designated private test community. The pilot still needs evaluation under typical community traffic.
 
 Earlier releases and developer notes are in the [project history](https://github.com/AStopher/image-triage/blob/main/docs/HISTORY.md).
 
