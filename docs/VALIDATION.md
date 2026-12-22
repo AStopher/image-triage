@@ -4,6 +4,8 @@ The image decoder, model, preprocessing, gates and credential verifier match the
 
 ## Version 0.4.1
 
+The private developer build from [27f33c9](https://github.com/AStopher/image-triage/commit/27f33c97a7ff1395f70fc1a625a5df01046ae853) passed the installation self-test and settings validation on 22 December 2026. The live form matched both action lists and all three updated help texts. A comparison of all six saved settings before and after the upgrade found no differences.
+
 The action labels reflect tests in one private community on 21 and 22 December 2026. A temporary diagnostic used labelled text posts and comments to isolate Reddit’s filtering behaviour from image detection. The second run verified that all eight items had the same author and that the author was absent from the community’s moderator list.
 
 | Filter call | App or moderator author | Non-moderator author | Observed mod queue tab |

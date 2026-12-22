@@ -8,7 +8,7 @@ A Devvit moderation tool for Reddit-hosted still images in posts and comments. I
 
 The source checkout starts with image fetching off. A developer can configure the two Reddit image hosts for the designated test community using the policies below. The model runs in Devvit. There is no external image processor.
 
-On 21 December 2026 the test installation passed its remote self-test and settings validation. Automatic checks use signed records plus the strict 0.99 cutoff. Matching posts and comments stay visible in **Needs Review**. In the moderator menu, **Check images** checked all four gallery images and flagged only the two positive samples. See the [live test results](docs/VALIDATION.md).
+On 22 December 2026 the private 0.4.1 installation passed its remote self-test and settings validation. The live settings form showed the new labels for posts and comments. All six saved settings stayed unchanged. Automatic checks use signed records plus the strict 0.99 cutoff and keep matches visible in **Needs Review**. See the [live test results](docs/VALIDATION.md).
 
 ## Set up a community
 
