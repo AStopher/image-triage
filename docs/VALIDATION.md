@@ -2,6 +2,19 @@
 
 The image decoder, model, preprocessing, gates and credential verifier match the previously benchmarked source byte for byte. The full study below describes the 0.2 engine. The application layer has changed since that study. Its former queue and retention settings do not apply to this version.
 
+## Version 0.4.1
+
+The action labels reflect tests in one private community on 21 and 22 December 2026. A temporary diagnostic used labelled text posts and comments to isolate Reddit’s filtering behaviour from image detection. The second run verified that all eight items had the same author and that the author was absent from the community’s moderator list.
+
+| Filter call | App or moderator author | Non-moderator author | Observed mod queue tab |
+|---|---:|---:|---|
+| Default filter | 2 | 2 | Removed only |
+| Explicit `keep: false` | 2 | 2 | Removed only |
+| `keep: false` with the app’s reason | 4 | 2 | Removed only |
+| `keep: true` | 2 | 2 | Needs Review only |
+
+Each pair consisted of one post and one comment. The non-moderator comments were checked before filtering their parent posts. Reddit’s moderator interface and the combined, post and comment queue queries agreed on which items needed review. Delayed checks gave the same results. These observations may change if Reddit updates filtering. The diagnostic and its scheduled jobs are absent from the release.
+
 ## Version 0.4.0
 
 The settings and moderation changes passed 52 local tests, including validation with the detector enabled on every save, default removal-message upgrades, malformed configurations, community-specific modmail links and the two independent action settings. Tests exercise an invalid detector as well as the success case. The preview passed all eight action selections and 80 content and threshold combinations. The model and the earlier benchmark inputs are unchanged. These checks do not establish that a live image can be downloaded or that Reddit will accept a moderation action.

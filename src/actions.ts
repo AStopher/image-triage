@@ -2,8 +2,8 @@ import {selection, type ItemId, type Match, type Source, extract, mediaId} from 
 
 export const ACTION_LABELS = {
   review: 'No automatic action',
-  queue: 'Keep visible and send to the mod queue for review',
-  hold: 'Hide and send to the mod queue for review',
+  queue: 'Keep visible and send to Needs Review',
+  hold: 'Hide and list under Removed',
   remove: 'Remove and post a public comment'
 } as const;
 export type ActionCode = keyof typeof ACTION_LABELS;

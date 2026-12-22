@@ -56,7 +56,7 @@
 <div class="panel rulePanel">
 <div class="row"><h2><label for="removalComment">Removal comment</label></h2>
 <output id="noticeLength" for="removalComment"></output></div>
-<p class="helper" id="noticeHint">Reddit posts this Markdown reply after a removal. Use <code>{subreddit}</code> for the community name and <code>{modmail}</code> for the appeal link. Leave blank to restore the default.</p>
+<p class="helper" id="noticeHint">Only <strong>Remove and post a public comment</strong> uses this Markdown reply. Use <code>{subreddit}</code> for the community name and <code>{modmail}</code> for the appeal link. Leave blank to restore the default.</p>
 <textarea id="removalComment" rows="5" maxlength="500" aria-describedby="noticeHint" autocomplete="off"></textarea>
 <p class="caveat warn" role="status" id="noticeWarning" hidden>The reply must fit within 500 characters including the community name and modmail link. Use plain text or Markdown with no control characters.</p>
 <button class="inlineLink" id="restoreComment">Restore default text</button>
@@ -79,7 +79,7 @@
 </div>
 <div class="ruleGuide"><h3>What happens on Reddit</h3>
 <p>ImageBouncer tests the detector when you save installation settings. A failed test blocks saving.</p>
-<p>Both mod queue options leave the public reply blank. Look in Needs Review for visible matches and check Removed for hidden matches. Reddit can retain these entries, moderation actions and public comments. ImageBouncer keeps no scan history.</p></div>
+<p>Neither filter posts a public reply. In the mod queue, visible matches appear in <strong>Needs Review</strong>. Reddit currently lists hidden matches only under <strong>Removed</strong>. Reddit can retain these entries, moderation actions and public comments. ImageBouncer keeps no scan history.</p></div>
 </div>
 </div>
 </section>

@@ -87,8 +87,8 @@ function expectOutcome(code){
   assert.equal(get('actionName').textContent,get('postAction').list.find(o=>o.value===code).label);
   assert.equal(get('publicReply').hidden,code!=='remove');
   if(code!=='remove')assert.equal(get('replyText').textContent,'');
-  if(code==='queue')assert.match(get('actionDetail').textContent,/stays visible/);
-  if(code==='hold')assert.match(get('actionDetail').textContent,/hides the item/);
+  if(code==='queue')assert.match(get('actionDetail').textContent,/stays visible.*Needs Review/);
+  if(code==='hold')assert.match(get('actionDetail').textContent,/hides the item.*only under Removed/);
   if(code==='review')assert.match(get('actionDetail').textContent,/no action/);
 }
 try{

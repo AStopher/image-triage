@@ -174,8 +174,8 @@ const sampleSignal=select('simEvidence');
 const community='garden';
 const consequences:Record<ActionCode,string>={
   review:'The app takes no action. The item stays visible and the result is discarded.',
-  queue:'Reddit adds the item to the mod queue. It stays visible and no reply is posted.',
-  hold:'Reddit hides the item and sends it to the mod queue for review. No reply is posted.',
+  queue:'The item stays visible and appears in Needs Review. No reply is posted.',
+  hold:'Reddit hides the item and currently lists it only under Removed. No reply is posted.',
   remove:'After removing the item, ImageBouncer posts the public reply below.'
 };
 function simulate() {

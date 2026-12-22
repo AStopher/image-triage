@@ -12,7 +12,7 @@ export interface Scope extends Ports {
 export function toast(message:string):UiResponse{return {showToast:message};}
 export const disabled='Image access is off. Use the built-in test or an example in Test image rules.';
 export function about(links:Links,mode:string):UiResponse{
-  const status=mode==='auto'?'Automatic checks may send items to the mod queue, hide them for review, or remove them and post a public comment.':
+  const status=mode==='auto'?'Automatic checks can flag visible items in Needs Review, hide items and list them under Removed, or remove them and post a public comment.':
     mode==='manual'?'Moderators can run private checks.':'Checks are off.';
   const info=status+' Images are processed in memory inside Reddit. The app keeps no scan history. Reddit retains its own moderation records and comments. A match can be wrong.';
   if(!links.enabled)return toast(info);

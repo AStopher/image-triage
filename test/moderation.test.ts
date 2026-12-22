@@ -27,6 +27,16 @@ test('SDK requires the menu permission, app uses no storage, content logging or 
   assert.equal(manifest.server.externalEndpoints,undefined);
   assert.equal(Object.keys(fields).some(name=>/imageUrl|history|retention|cache/i.test(name)),false);
 });
+test('Filter choices name the current Reddit tabs and distinguish hiding from a public removal reply',()=>{
+  for(const key of RULE_KEYS){
+    const choices=Object.fromEntries(fields[key].options.map(({value,label}:{value:string;label:string})=>[value,label]));
+    assert.match(choices.queue,/Keep visible.*Needs Review/);
+    assert.match(choices.hold,/Hide.*Removed/);
+    assert.doesNotMatch(choices.hold,/Needs Review|for review/i);
+    assert.match(fields[key].helpText,/currently.*only under Removed/);
+  }
+  assert.ok(fields.removalComment.helpText.includes(ACTION_LABELS.remove));
+});
 test('Only two actions appear in settings, each with four choices and a safe default',()=>{
   assert.deepEqual(Object.keys(fields),['mode','includePrivate','gate','postAction','commentAction','removalComment']);
   assert.deepEqual(RULE_KEYS,['postAction','commentAction']);

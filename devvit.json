@@ -113,18 +113,18 @@
       "postAction": {
         "type": "select",
         "label": "When a post matches",
-        "helpText": "Applies to any qualifying image in the post. Visible matches go to Needs Review. For hidden matches, check the Removed tab in the mod queue. Automated checks can make mistakes.",
+        "helpText": "If any image matches, this action applies to the whole post. Reddit currently lists hidden posts only under Removed in the mod queue. Automated checks can make mistakes.",
         "options": [
           {
             "label": "No automatic action",
             "value": "review"
           },
           {
-            "label": "Keep visible and send to the mod queue for review",
+            "label": "Keep visible and send to Needs Review",
             "value": "queue"
           },
           {
-            "label": "Hide and send to the mod queue for review",
+            "label": "Hide and list under Removed",
             "value": "hold"
           },
           {
@@ -137,18 +137,18 @@
       "commentAction": {
         "type": "select",
         "label": "When a comment matches",
-        "helpText": "Applies to any qualifying image in the comment. Visible matches go to Needs Review. For hidden matches, check the Removed tab in the mod queue. Automated checks can make mistakes.",
+        "helpText": "If any image matches, this action applies to the whole comment. Reddit currently lists hidden comments only under Removed in the mod queue. Automated checks can make mistakes.",
         "options": [
           {
             "label": "No automatic action",
             "value": "review"
           },
           {
-            "label": "Keep visible and send to the mod queue for review",
+            "label": "Keep visible and send to Needs Review",
             "value": "queue"
           },
           {
-            "label": "Hide and send to the mod queue for review",
+            "label": "Hide and list under Removed",
             "value": "hold"
           },
           {
@@ -161,7 +161,7 @@
       "removalComment": {
         "type": "paragraph",
         "label": "Public removal comment",
-        "helpText": "Posted after a removal. Use {subreddit} for the community name and {modmail} for a link to its moderators. Limit the final Markdown to 500 characters. Leave blank for the default.",
+        "helpText": "Only “Remove and post a public comment” uses this reply. Use {subreddit} for the community name and {modmail} for a link to its moderators. Limit the final Markdown to 500 characters. Leave blank for the default.",
         "defaultValue": "This item was removed under our community’s image policy. Automated checks can make mistakes. If you think this was an error, please contact the moderators of r/{subreddit} by {modmail} to request a review.",
         "validationEndpoint": "/internal/settings/notice"
       }

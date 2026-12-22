@@ -2,7 +2,7 @@
 
 The display name is **ImageBouncer**. The Devvit app ID and repository name remain `image-triage`.
 
-**Version 0.4.0** · Installed as a private developer build in the designated test community. The source and model are public.
+**Version 0.4.1** · The source and model are public. The Devvit installation is limited to the designated private test community.
 
 A Devvit moderation tool for Reddit-hosted still images in posts and comments. It reads embedded Content Credentials and can look for a possible Google SynthID pattern in the pixels. A watermark can be applied during editing. Missing evidence cannot establish human authorship.
 
@@ -14,7 +14,7 @@ On 21 December 2026 the test installation passed its remote self-test and settin
 
 1. In **Image checks**, select **Off**, **Manual** or **Automatic**. Private communities also need **Allow checks in a private community**. Manual checks are private previews and never moderate content.
 2. Choose **Evidence threshold** using the table below. Signed records are checked at every level. A pixel score must also pass an independent classifier.
-3. Choose **When a post matches** and **When a comment matches**. Each choice applies to all qualifying evidence for that type of submission. Both default to **No automatic action**. On upgrade, review these two choices because the previous six actions no longer apply.
+3. Choose **When a post matches** and **When a comment matches**. Each choice applies to all qualifying evidence for that type of submission. Both default to **No automatic action**. If upgrading from 0.3, review these two choices because the previous six actions no longer apply.
 4. Save the settings. Each save runs a detector check on a generated PNG, even with scanning off. A failed check blocks saving. This check exercises decoding and inference. It cannot verify Reddit media delivery or moderation permissions.
 5. Use **Test image rules** in the community menu to see simulated results. In a media-enabled build, use **Check images** on an eligible post or comment, or enter an existing Reddit image URL in the test menu. The offline **preview.html** uses fictional examples.
 
@@ -23,13 +23,13 @@ On 21 December 2026 the test installation passed its remote self-test and settin
 | Choice | Effect |
 |---|---|
 | No automatic action | Leave the item alone. No private history is created. |
-| Keep visible and send to the mod queue for review | Queue the item without hiding it. No reason or public comment is supplied. |
-| Hide and send to the mod queue for review | Filter the item with a neutral reason. In live tests Reddit listed these items under **Removed** in the mod queue. Check there to approve or remove them. |
+| Keep visible and send to Needs Review | The item stays visible while moderators review it in **Needs Review**. The app supplies no reason or public reply. |
+| Hide and list under Removed | Reddit currently lists hidden items only under **Removed** in the mod queue. Moderators can review them there. The app supplies a neutral reason and posts no public reply. |
 | Remove and post a public comment | Remove without marking as spam. After a confirmed removal, reply once as the app account. |
 
 The **Public removal comment** accepts up to 500 characters of Markdown after substitutions. The default uses `r/{subreddit}` for the community and `{modmail}` for a clickable link to that community’s moderators. Leave it blank to restore the default. Reddit can retain the public reply. There are no author, URL or score substitutions. A removal and its reply are separate operations. If the reply fails the item can remain removed without a comment. The app never retries a write on an uncertain response.
 
-Devvit marks [filtering](https://developers.reddit.com/docs/api/redditapi/RedditClient/classes/RedditClient#filter) as experimental. Both queue modes call the native filter API. A failed filter never falls back to removal. The removal action uses [remove](https://developers.reddit.com/docs/api/redditapi/RedditClient/classes/RedditClient#remove) and [submitComment](https://developers.reddit.com/docs/api/redditapi/RedditClient/classes/RedditClient#submitcomment). It does not send modmail or create a user note.
+Devvit marks [filtering](https://developers.reddit.com/docs/api/redditapi/RedditClient/classes/RedditClient#filter) as experimental. The visible and hidden options both call the native filter API. A failed filter never falls back to removal. The removal action uses [remove](https://developers.reddit.com/docs/api/redditapi/RedditClient/classes/RedditClient#remove) and [submitComment](https://developers.reddit.com/docs/api/redditapi/RedditClient/classes/RedditClient#submitcomment). It does not send modmail or create a user note.
 
 ## Evidence and false alarms
 
@@ -87,6 +87,10 @@ pnpm run build
 Test larger images and galleries for memory and timing limits before widening the deployment. Always verify settings callbacks, media delivery, queue behavior and reply permissions in the intended environment.
 
 ## Development history
+
+### 0.4.1 · 2026-12-22
+
+The post and comment settings and rule previews now name the mod queue tabs observed in [private tests](docs/VALIDATION.md#version-041). Visible matches appeared in **Needs Review**. Hidden matches appeared only under **Removed**, including those from a non-moderator. Only **Remove and post a public comment** uses the removal reply. This wording update preserves saved choices, moderation calls, detection thresholds and data handling. All 53 local tests and 80 preview scenarios passed.
 
 ### 0.4.0 · 2026-12-21
 
